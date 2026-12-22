@@ -1,0 +1,74 @@
+.dark() {
+  color-scheme: dark;
+  --page: #121417;
+  --card: #1b1e23;
+  --text: #e8eaed;
+  --muted: #aeb5bf;
+  --line: #393f48;
+  --accent: #adbcff;
+  --soft: #303952;
+}
+
+:root {
+  color-scheme: light;
+  --page: #f7f8fa;
+  --card: #fff;
+  --text: #1f2328;
+  --muted: #58616d;
+  --line: #e0e3eb;
+  --accent: #3855b9;
+  --soft: #eef2ff;
+}
+:root[data-theme="dark"] { .dark(); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] { .dark(); }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+header {
+  position: sticky; top: 0; z-index: 1;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.bar, main { max-width: 1440px; margin: auto; padding: 16px clamp(16px, 4vw, 48px); }
+.bar, nav, .chips, .actions { display: flex; gap: 8px; align-items: center; }
+.bar { flex-wrap: wrap; gap: 16px; }
+.bar small { margin-left: auto; }
+small, p { color: var(--muted); }
+button, nav a {
+  font: inherit; color: inherit; cursor: pointer; text-decoration: none;
+  padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); white-space: nowrap;
+}
+button[aria-pressed="true"], nav .active {
+  color: var(--accent); background: var(--soft);
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chips { overflow-x: auto; padding: 4px; margin-bottom: 24px; }
+.actions { justify-content: flex-end; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.list { display: grid; gap: 12px; }
+article, .empty {
+  min-width: 0; border-radius: 12px; overflow: hidden; background: var(--card);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+}
+.thumb { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--soft); }
+.fallback { display: grid; align-content: center; justify-items: center; gap: 8px; }
+.detail { padding: 16px; display: grid; gap: 4px; }
+.detail strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.detail a { color: var(--accent); }
+.empty { text-align: center; padding: 48px 16px; }
+@media (max-width: 1279px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .detail { padding: 10px; }
+}
