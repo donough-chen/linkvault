@@ -1,5 +1,5 @@
 import { useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { Copy, ExternalLink, Heart, Link2, Pencil, Trash2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Heart, Link2, Pencil, Trash2 } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
 import { imageHtml, imageMarkdown, imageMetaLine } from '../../utils/format';
@@ -13,9 +13,12 @@ interface ImageCardProps {
 	category?: ImageCategory;
 	onEdit: (id: string) => void;
 	onOpen: () => void;
+	selecting?: boolean;
+	selected?: boolean;
+	onToggleSelect?: () => void;
 }
 
-export function ImageCard({ item, category, onEdit, onOpen }: ImageCardProps) {
+export function ImageCard({ item, category, onEdit, onOpen, selecting, selected, onToggleSelect }: ImageCardProps) {
 	const [failed, setFailed] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const [confirming, setConfirming] = useState(false);
@@ -45,54 +48,78 @@ export function ImageCard({ item, category, onEdit, onOpen }: ImageCardProps) {
 		setMenu({ x: e.clientX, y: e.clientY });
 	}
 
+	const imgEl = (
+		<img
+			src={item.url}
+			alt={item.name}
+			loading='lazy'
+			decoding='async'
+			onLoad={() => setLoaded(true)}
+			onError={() => setFailed(true)}
+		/>
+	);
+
 	return (
-		<article className='card' onContextMenu={openMenu}>
+		<article
+			className={`card${selecting ? ' card--selecting' : ''}${selected ? ' card--selected' : ''}`}
+			onContextMenu={selecting ? undefined : openMenu}
+			onClick={selecting ? onToggleSelect : undefined}
+		>
 			<div className='card-media'>
+				{selecting && (
+					<span className={`select-dot${selected ? ' on' : ''}`} aria-hidden>
+						{selected && <Check size={14} />}
+					</span>
+				)}
 				{failed ? (
 					<div className='card-fallback'>
 						<span>链接可能已失效</span>
-						<button type='button' className='btn btn--ghost' onClick={() => setFailed(false)}>
-							重试
-						</button>
+						{!selecting && (
+							<button type='button' className='btn btn--ghost' onClick={() => setFailed(false)}>
+								重试
+							</button>
+						)}
 					</div>
+				) : selecting ? (
+					<>
+						{imgEl}
+						{!loaded && <div className='skeleton card-media-skeleton' aria-hidden />}
+					</>
 				) : (
 					<>
 						<button type='button' className='card-media-open' aria-label='查看大图' onClick={onOpen}>
-							<img
-								src={item.url}
-								alt={item.name}
-								loading='lazy'
-								decoding='async'
-								onLoad={() => setLoaded(true)}
-								onError={() => setFailed(true)}
-							/>
+							{imgEl}
 						</button>
 						{!loaded && <div className='skeleton card-media-skeleton' aria-hidden />}
 					</>
 				)}
-				<button
-					type='button'
-					className={`fav${item.favorite ? ' on' : ''}`}
-					aria-label={item.favorite ? '取消收藏' : '收藏'}
-					onClick={() => toggleFavorite(item.id)}
-				>
-					<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
-				</button>
+				{!selecting && (
+					<button
+						type='button'
+						className={`fav${item.favorite ? ' on' : ''}`}
+						aria-label={item.favorite ? '取消收藏' : '收藏'}
+						onClick={() => toggleFavorite(item.id)}
+					>
+						<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
+					</button>
+				)}
 			</div>
 			<div className='card-body'>
 				<strong title={item.name}>{item.name}</strong>
 				{meta && <small>{meta}</small>}
-				<div className='card-actions'>
-					<button type='button' onClick={copy}>
-						<Copy size={15} /> 复制
-					</button>
-					<button type='button' onClick={() => onEdit(item.id)}>
-						<Pencil size={15} /> 编辑
-					</button>
-					<button type='button' className='danger' onClick={() => setConfirming(true)}>
-						<Trash2 size={15} /> 删除
-					</button>
-				</div>
+				{!selecting && (
+					<div className='card-actions'>
+						<button type='button' onClick={copy}>
+							<Copy size={15} /> 复制
+						</button>
+						<button type='button' onClick={() => onEdit(item.id)}>
+							<Pencil size={15} /> 编辑
+						</button>
+						<button type='button' className='danger' onClick={() => setConfirming(true)}>
+							<Trash2 size={15} /> 删除
+						</button>
+					</div>
+				)}
 			</div>
 
 			{menu && (

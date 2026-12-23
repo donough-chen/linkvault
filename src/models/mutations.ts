@@ -223,3 +223,43 @@ export function removeFileCategory(vault: Vault, id: string, now = new Date().to
 		removedFiles,
 	};
 }
+
+/** 按 id 集合批量更新条目（内部工具）。 */
+function patchWhere<T extends { id: string; updatedAt: string }>(items: T[], ids: string[], updater: (item: T) => T): T[] {
+	const set = new Set(ids);
+	return items.map((i) => (set.has(i.id) ? updater(i) : i));
+}
+
+export function moveImages(vault: Vault, ids: string[], category: string, now = new Date().toISOString()): Vault {
+	return touch({ ...vault, images: patchWhere(vault.images, ids, (i) => ({ ...i, category, updatedAt: now })) }, now);
+}
+
+export function moveFiles(vault: Vault, ids: string[], category: string, now = new Date().toISOString()): Vault {
+	return touch({ ...vault, files: patchWhere(vault.files, ids, (f) => ({ ...f, category, updatedAt: now })) }, now);
+}
+
+export function addTagImages(vault: Vault, ids: string[], tag: string, now = new Date().toISOString()): Vault {
+	const t = tag.trim();
+	if (!t) return vault;
+	return touch(
+		{ ...vault, images: patchWhere(vault.images, ids, (i) => (i.tags ?? []).includes(t) ? i : { ...i, tags: [...(i.tags ?? []), t], updatedAt: now }) },
+		now,
+	);
+}
+
+export function addTagFiles(vault: Vault, ids: string[], tag: string, now = new Date().toISOString()): Vault {
+	const t = tag.trim();
+	if (!t) return vault;
+	return touch(
+		{ ...vault, files: patchWhere(vault.files, ids, (f) => (f.tags ?? []).includes(t) ? f : { ...f, tags: [...(f.tags ?? []), t], updatedAt: now }) },
+		now,
+	);
+}
+
+export function setFavoriteImages(vault: Vault, ids: string[], value: boolean, now = new Date().toISOString()): Vault {
+	return touch({ ...vault, images: patchWhere(vault.images, ids, (i) => ({ ...i, favorite: value, updatedAt: now })) }, now);
+}
+
+export function setFavoriteFiles(vault: Vault, ids: string[], value: boolean, now = new Date().toISOString()): Vault {
+	return touch({ ...vault, files: patchWhere(vault.files, ids, (f) => ({ ...f, favorite: value, updatedAt: now })) }, now);
+}

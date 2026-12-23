@@ -1,19 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ListChecks, Plus } from 'lucide-react';
 import { useVaultStore } from '../store/vaultStore';
+import { useToastStore } from '../store/toastStore';
 import { useUiStore } from '../store/uiStore';
 import { CategoryChips } from '../components/layout/CategoryChips';
 import { FileCard } from '../components/file/FileCard';
 import { FileForm } from '../components/file/FileForm';
 import { EmptyState } from '../components/common/EmptyState';
+import { BatchBar } from '../components/common/BatchBar';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 export function FilesPage() {
 	const vault = useVaultStore((s) => s.vault);
+	const show = useToastStore((s) => s.show);
 	const openPreview = useUiStore((s) => s.openPreview);
+	const deleteFiles = useVaultStore((s) => s.deleteFiles);
+	const moveFiles = useVaultStore((s) => s.moveFiles);
+	const addTagFiles = useVaultStore((s) => s.addTagFiles);
+	const setFavoriteFiles = useVaultStore((s) => s.setFavoriteFiles);
+
 	const [category, setCategory] = useState('');
 	const [tag, setTag] = useState('');
 	const [form, setForm] = useState<null | { mode: 'add' } | { mode: 'edit'; id: string }>(null);
 	const [initialUrl, setInitialUrl] = useState<string | undefined>();
+	const [selecting, setSelecting] = useState(false);
+	const [selected, setSelected] = useState<Set<string>>(new Set());
+	const [confirmDelete, setConfirmDelete] = useState(false);
 
 	const counts = useMemo(() => {
 		const m: Record<string, number> = {};
@@ -39,9 +51,55 @@ export function FilesPage() {
 
 	const editingItem = form?.mode === 'edit' ? vault.files.find((f) => f.id === form.id) : undefined;
 
+	const allSelected = shown.length > 0 && shown.every((f) => selected.has(f.id));
+
 	function openAdd(url?: string) {
 		setInitialUrl(url);
 		setForm({ mode: 'add' });
+	}
+
+	function clearSelection() {
+		setSelected(new Set());
+		setSelecting(false);
+	}
+
+	function toggleSelect(id: string) {
+		setSelected((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	}
+
+	function toggleAll() {
+		if (allSelected) setSelected(new Set());
+		else setSelected(new Set(shown.map((f) => f.id)));
+	}
+
+	function batchMove(cat: string) {
+		moveFiles([...selected], cat);
+		show('已移动');
+		clearSelection();
+	}
+
+	function batchAddTag(t: string) {
+		addTagFiles([...selected], t);
+		show('已添加标签');
+		clearSelection();
+	}
+
+	function batchFavorite() {
+		setFavoriteFiles([...selected], true);
+		show('已收藏');
+		clearSelection();
+	}
+
+	function batchDelete() {
+		deleteFiles([...selected]);
+		setConfirmDelete(false);
+		show('已删除，点击撤销', { undo: true });
+		clearSelection();
 	}
 
 	useEffect(() => {
@@ -89,6 +147,9 @@ export function FilesPage() {
 							))}
 						</select>
 					)}
+					<button type='button' className={`btn${selecting ? ' btn--primary' : ''}`} onClick={() => (selecting ? clearSelection() : setSelecting(true))}>
+						<ListChecks size={16} /> {selecting ? '取消多选' : '多选'}
+					</button>
 					<button type='button' className='btn btn--primary' onClick={() => openAdd()}>
 						<Plus size={16} /> 添加文件
 					</button>
@@ -110,7 +171,15 @@ export function FilesPage() {
 			) : (
 				<div className='file-list'>
 					{shown.map((f) => (
-						<FileCard key={f.id} item={f} onEdit={(id) => setForm({ mode: 'edit', id })} onPreview={openPreview} />
+						<FileCard
+							key={f.id}
+							item={f}
+							onEdit={(id) => setForm({ mode: 'edit', id })}
+							onPreview={openPreview}
+							selecting={selecting}
+							selected={selected.has(f.id)}
+							onToggleSelect={() => toggleSelect(f.id)}
+						/>
 					))}
 				</div>
 			)}
@@ -127,10 +196,32 @@ export function FilesPage() {
 					}}
 				/>
 			)}
-			{vault.files.length > 0 && (
+			{selecting && (
+				<BatchBar
+					count={selected.size}
+					total={shown.length}
+					allSelected={allSelected}
+					categories={vault.fileCategories.map((c) => ({ id: c.id, name: c.name }))}
+					onToggleAll={toggleAll}
+					onClear={clearSelection}
+					onMove={batchMove}
+					onAddTag={batchAddTag}
+					onFavorite={batchFavorite}
+					onDelete={() => setConfirmDelete(true)}
+				/>
+			)}
+			{vault.files.length > 0 && !selecting && (
 				<button type='button' className='fab' aria-label='添加文件' onClick={() => openAdd()}>
 					<Plus size={24} />
 				</button>
+			)}
+			{confirmDelete && (
+				<ConfirmDialog
+					title='批量删除'
+					message={<>确定删除选中的 {selected.size} 个文件？删除后 3 秒内可撤销。</>}
+					onClose={() => setConfirmDelete(false)}
+					actions={[{ label: '删除', variant: 'danger', onClick: batchDelete }]}
+				/>
 			)}
 		</section>
 	);

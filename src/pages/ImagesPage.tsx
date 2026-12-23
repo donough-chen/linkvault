@@ -1,17 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ListChecks, Plus } from 'lucide-react';
 import { useVaultStore } from '../store/vaultStore';
+import { useToastStore } from '../store/toastStore';
 import { CategoryChips } from '../components/layout/CategoryChips';
 import { ImageCard } from '../components/image/ImageCard';
 import { ImageForm } from '../components/image/ImageForm';
 import { CategoryManager } from '../components/image/CategoryManager';
 import { Lightbox } from '../components/image/Lightbox';
 import { EmptyState } from '../components/common/EmptyState';
+import { BatchBar } from '../components/common/BatchBar';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 type SortMode = 'newest' | 'updated' | 'name' | 'manual';
 
 export function ImagesPage() {
 	const vault = useVaultStore((s) => s.vault);
+	const show = useToastStore((s) => s.show);
+	const deleteImages = useVaultStore((s) => s.deleteImages);
+	const moveImages = useVaultStore((s) => s.moveImages);
+	const addTagImages = useVaultStore((s) => s.addTagImages);
+	const setFavoriteImages = useVaultStore((s) => s.setFavoriteImages);
+
 	const [category, setCategory] = useState('');
 	const [tag, setTag] = useState('');
 	const [sort, setSort] = useState<SortMode>('newest');
@@ -19,6 +28,9 @@ export function ImagesPage() {
 	const [initialUrl, setInitialUrl] = useState<string | undefined>();
 	const [managing, setManaging] = useState(false);
 	const [lightbox, setLightbox] = useState<number | null>(null);
+	const [selecting, setSelecting] = useState(false);
+	const [selected, setSelected] = useState<Set<string>>(new Set());
+	const [confirmDelete, setConfirmDelete] = useState(false);
 
 	const counts = useMemo(() => {
 		const m: Record<string, number> = {};
@@ -54,9 +66,55 @@ export function ImagesPage() {
 
 	const editingItem = form?.mode === 'edit' ? vault.images.find((i) => i.id === form.id) : undefined;
 
+	const allSelected = shown.length > 0 && shown.every((i) => selected.has(i.id));
+
 	function openAdd(url?: string) {
 		setInitialUrl(url);
 		setForm({ mode: 'add' });
+	}
+
+	function clearSelection() {
+		setSelected(new Set());
+		setSelecting(false);
+	}
+
+	function toggleSelect(id: string) {
+		setSelected((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	}
+
+	function toggleAll() {
+		if (allSelected) setSelected(new Set());
+		else setSelected(new Set(shown.map((i) => i.id)));
+	}
+
+	function batchMove(cat: string) {
+		moveImages([...selected], cat);
+		show('已移动');
+		clearSelection();
+	}
+
+	function batchAddTag(t: string) {
+		addTagImages([...selected], t);
+		show('已添加标签');
+		clearSelection();
+	}
+
+	function batchFavorite() {
+		setFavoriteImages([...selected], true);
+		show('已收藏');
+		clearSelection();
+	}
+
+	function batchDelete() {
+		deleteImages([...selected]);
+		setConfirmDelete(false);
+		show('已删除，点击撤销', { undo: true });
+		clearSelection();
 	}
 
 	useEffect(() => {
@@ -111,6 +169,9 @@ export function ImagesPage() {
 						<option value='name'>名称 A→Z</option>
 						<option value='manual'>手动排序</option>
 					</select>
+					<button type='button' className={`btn${selecting ? ' btn--primary' : ''}`} onClick={() => (selecting ? clearSelection() : setSelecting(true))}>
+						<ListChecks size={16} /> {selecting ? '取消多选' : '多选'}
+					</button>
 					<button type='button' className='btn btn--primary' onClick={() => openAdd()}>
 						<Plus size={16} /> 添加图片
 					</button>
@@ -132,7 +193,16 @@ export function ImagesPage() {
 			) : (
 				<div className='grid'>
 					{shown.map((i, idx) => (
-						<ImageCard key={i.id} item={i} category={catById.get(i.category)} onEdit={(id) => setForm({ mode: 'edit', id })} onOpen={() => setLightbox(idx)} />
+						<ImageCard
+							key={i.id}
+							item={i}
+							category={catById.get(i.category)}
+							onEdit={(id) => setForm({ mode: 'edit', id })}
+							onOpen={() => setLightbox(idx)}
+							selecting={selecting}
+							selected={selected.has(i.id)}
+							onToggleSelect={() => toggleSelect(i.id)}
+						/>
 					))}
 				</div>
 			)}
@@ -150,7 +220,7 @@ export function ImagesPage() {
 				/>
 			)}
 			{managing && <CategoryManager onClose={() => setManaging(false)} />}
-			{lightbox !== null && (
+			{lightbox !== null && !selecting && (
 				<Lightbox
 					items={shown}
 					index={lightbox}
@@ -163,10 +233,32 @@ export function ImagesPage() {
 					}}
 				/>
 			)}
-			{vault.images.length > 0 && (
+			{selecting && (
+				<BatchBar
+					count={selected.size}
+					total={shown.length}
+					allSelected={allSelected}
+					categories={vault.imageCategories.map((c) => ({ id: c.id, name: c.name }))}
+					onToggleAll={toggleAll}
+					onClear={clearSelection}
+					onMove={batchMove}
+					onAddTag={batchAddTag}
+					onFavorite={batchFavorite}
+					onDelete={() => setConfirmDelete(true)}
+				/>
+			)}
+			{vault.images.length > 0 && !selecting && (
 				<button type='button' className='fab' aria-label='添加图片' onClick={() => openAdd()}>
 					<Plus size={24} />
 				</button>
+			)}
+			{confirmDelete && (
+				<ConfirmDialog
+					title='批量删除'
+					message={<>确定删除选中的 {selected.size} 张图片？删除后 3 秒内可撤销。</>}
+					onClose={() => setConfirmDelete(false)}
+					actions={[{ label: '删除', variant: 'danger', onClick: batchDelete }]}
+				/>
 			)}
 		</section>
 	);

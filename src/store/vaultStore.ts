@@ -6,6 +6,10 @@ import {
 	addFile as opAddFile,
 	addImage as opAddImage,
 	addImageCategory as opAddCategory,
+	addTagFiles as opAddTagFiles,
+	addTagImages as opAddTagImages,
+	moveFiles as opMoveFiles,
+	moveImages as opMoveImages,
 	patchFile as opPatchFile,
 	patchImage as opPatchImage,
 	patchImageCategory as opPatchCategory,
@@ -13,6 +17,8 @@ import {
 	removeFiles,
 	removeImageCategory as opRemoveCategory,
 	removeImages,
+	setFavoriteFiles as opSetFavoriteFiles,
+	setFavoriteImages as opSetFavoriteImages,
 	toggleFavorite,
 	toggleFileFavorite,
 	touch,
@@ -53,11 +59,19 @@ interface VaultState {
 	updateImage(id: string, patch: Partial<ImageInput>): void;
 	deleteImage(id: string): void;
 	toggleFavorite(id: string): void;
+	deleteImages(ids: string[]): void;
+	moveImages(ids: string[], category: string): void;
+	addTagImages(ids: string[], tag: string): void;
+	setFavoriteImages(ids: string[], value: boolean): void;
 
 	addFile(input: FileInput): void;
 	updateFile(id: string, patch: Partial<FileInput>): void;
 	deleteFile(id: string): void;
 	toggleFileFavorite(id: string): void;
+	deleteFiles(ids: string[]): void;
+	moveFiles(ids: string[], category: string): void;
+	addTagFiles(ids: string[], tag: string): void;
+	setFavoriteFiles(ids: string[], value: boolean): void;
 
 	undoDelete(): void;
 	clearUndo(): void;
@@ -104,6 +118,17 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			set(commit(toggleFavorite(get().vault, id)));
 		},
 
+		deleteImages: (ids) => {
+			const { vault, removed } = removeImages(get().vault, ids);
+			set({ ...commit(vault), lastDeleted: { images: removed } });
+		},
+
+		moveImages: (ids, category) => set(commit(opMoveImages(get().vault, ids, category))),
+
+		addTagImages: (ids, tag) => set(commit(opAddTagImages(get().vault, ids, tag))),
+
+		setFavoriteImages: (ids, value) => set(commit(opSetFavoriteImages(get().vault, ids, value))),
+
 		addFile: (input) => {
 			const { vault } = opAddFile(get().vault, input);
 			set(commit(vault));
@@ -121,6 +146,17 @@ export const useVaultStore = create<VaultState>((set, get) => {
 		toggleFileFavorite: (id) => {
 			set(commit(toggleFileFavorite(get().vault, id)));
 		},
+
+		deleteFiles: (ids) => {
+			const { vault, removed } = removeFiles(get().vault, ids);
+			set({ ...commit(vault), lastDeleted: { files: removed } });
+		},
+
+		moveFiles: (ids, category) => set(commit(opMoveFiles(get().vault, ids, category))),
+
+		addTagFiles: (ids, tag) => set(commit(opAddTagFiles(get().vault, ids, tag))),
+
+		setFavoriteFiles: (ids, value) => set(commit(opSetFavoriteFiles(get().vault, ids, value))),
 
 		undoDelete: () => {
 			const entry = get().lastDeleted;
