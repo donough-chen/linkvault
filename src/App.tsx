@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { parseVault } from './models/vault';
 import { DRAFT_KEY, downloadJson } from './services/storage';
 import { isOnboarded, markOnboarded } from './services/settings';
@@ -13,10 +13,12 @@ import { FilesPage } from './pages/FilesPage';
 import { SettingsDrawer } from './components/settings/SettingsDrawer';
 import { ConflictDialog } from './components/settings/ConflictDialog';
 import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
+import { LinkChecker } from './components/common/LinkChecker';
 
 const PreviewModal = lazy(() => import('./components/file/PreviewModal').then((m) => ({ default: m.PreviewModal })));
 
 export default function App() {
+	const navigate = useNavigate();
 	const vault = useVaultStore((s) => s.vault);
 	const loadFailed = useVaultStore((s) => s.loadFailed);
 	const importVault = useVaultStore((s) => s.importVault);
@@ -25,6 +27,8 @@ export default function App() {
 	const closePreview = useUiStore((s) => s.closePreview);
 	const settingsOpen = useUiStore((s) => s.settingsOpen);
 	const closeSettings = useUiStore((s) => s.closeSettings);
+	const linkCheckerOpen = useUiStore((s) => s.linkCheckerOpen);
+	const closeLinkChecker = useUiStore((s) => s.closeLinkChecker);
 	const picker = useRef<HTMLInputElement>(null);
 
 	const [onboarding, setOnboarding] = useState(() => {
@@ -51,6 +55,19 @@ export default function App() {
 			meta.content = vault.settings.theme === 'dark' ? '#121417' : '#f7f8fa';
 		}
 	}, [vault.settings.theme]);
+
+	// 快捷键 G：在图片/文件页之间切换（输入状态下不响应）
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key.toLowerCase() !== 'g' || e.metaKey || e.ctrlKey || e.altKey) return;
+			const el = e.target as HTMLElement | null;
+			if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+			const to = window.location.hash.includes('/files') ? '/images' : '/files';
+			navigate(to);
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [navigate]);
 
 	async function importFile(file: File) {
 		try {
@@ -113,6 +130,7 @@ export default function App() {
 				</Suspense>
 			)}
 			{settingsOpen && <SettingsDrawer />}
+			{linkCheckerOpen && <LinkChecker onClose={closeLinkChecker} />}
 			<ConflictDialog />
 			{onboarding && <OnboardingFlow onClose={finishOnboarding} />}
 			<Toast />

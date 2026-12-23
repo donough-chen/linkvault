@@ -8,6 +8,9 @@ interface UiState {
 	settingsOpen: boolean;
 	openSettings(): void;
 	closeSettings(): void;
+	linkCheckerOpen: boolean;
+	openLinkChecker(): void;
+	closeLinkChecker(): void;
 }
 
 /** 跨页面的轻量 UI 状态：全局预览弹窗与设置抽屉。 */
@@ -18,4 +21,7 @@ export const useUiStore = create<UiState>((set) => ({
 	settingsOpen: false,
 	openSettings: () => set({ settingsOpen: true }),
 	closeSettings: () => set({ settingsOpen: false }),
+	linkCheckerOpen: false,
+	openLinkChecker: () => set({ linkCheckerOpen: true }),
+	closeLinkChecker: () => set({ linkCheckerOpen: false }),
 }));

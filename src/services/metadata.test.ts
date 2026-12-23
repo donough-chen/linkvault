@@ -38,7 +38,9 @@ describe('文件分类与打开方式推断', () => {
 	it('外开类与预览类分流', () => {
 		expect(defaultOpenMode('html')).toBe('external');
 		expect(defaultOpenMode('pdf')).toBe('external');
-		expect(defaultOpenMode('video')).toBe('external');
+		expect(defaultOpenMode('video')).toBe('preview');
+		expect(defaultOpenMode('audio')).toBe('preview');
+		expect(defaultOpenMode('csv')).toBe('preview');
 		expect(defaultOpenMode('js')).toBe('preview');
 		expect(defaultOpenMode('md')).toBe('preview');
 		expect(defaultOpenMode('json')).toBe('preview');

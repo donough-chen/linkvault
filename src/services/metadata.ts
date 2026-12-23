@@ -102,8 +102,8 @@ const EXT_TO_FILE_CATEGORY: Record<string, string> = {
 	m4a: 'audio',
 };
 
-/** 外开类文件分类（其余默认弹窗预览）。 */
-const EXTERNAL_FILE_CATEGORIES = new Set(['html', 'pdf', 'csv', 'video', 'audio']);
+/** 外开类文件分类（其余默认弹窗预览）。视频/音频/CSV 已支持站内预览，故默认站内。 */
+const EXTERNAL_FILE_CATEGORIES = new Set(['html', 'pdf']);
 
 /** 根据 URL 扩展名推断文件分类 id；无法识别返回 undefined。 */
 export function inferFileCategory(url: string): string | undefined {

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Download, FileText, Images, Link2, Monitor, Moon, Settings, Sun, Upload } from 'lucide-react';
+import { Download, FileText, Images, Link2, Monitor, Moon, SearchCheck, Settings, Sun, Upload } from 'lucide-react';
 import { useVaultStore } from '../../store/vaultStore';
 import { useUiStore } from '../../store/uiStore';
 import { GlobalSearch } from '../search/GlobalSearch';
@@ -20,6 +20,7 @@ export function TopBar({ onImport, onExport }: TopBarProps) {
 	const theme = useVaultStore((s) => s.vault.settings.theme);
 	const updateSettings = useVaultStore((s) => s.updateSettings);
 	const openSettings = useUiStore((s) => s.openSettings);
+	const openLinkChecker = useUiStore((s) => s.openLinkChecker);
 	const meta = THEME_META[theme];
 	const ThemeIcon = meta.icon;
 
@@ -30,7 +31,7 @@ export function TopBar({ onImport, onExport }: TopBarProps) {
 					<Link2 size={18} className='brand-mark' /> LinkVault
 				</b>
 				<GlobalSearch />
-				<nav aria-label='资源类型'>
+				<nav aria-label='资源类型' title='按 G 在图片/文件间切换'>
 					<NavLink to='/images'>
 						<Images size={16} /> 图片
 					</NavLink>
@@ -45,6 +46,9 @@ export function TopBar({ onImport, onExport }: TopBarProps) {
 					</button>
 					<button type='button' className='icon-btn' title='设置' aria-label='设置' onClick={openSettings}>
 						<Settings size={18} />
+					</button>
+					<button type='button' className='icon-btn' title='失效链接检测' aria-label='失效链接检测' onClick={openLinkChecker}>
+						<SearchCheck size={18} />
 					</button>
 					<button type='button' className='icon-btn' title='导出备份' aria-label='导出备份' onClick={onExport}>
 						<Download size={18} />

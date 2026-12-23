@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, ExternalLink, Link2, RotateCw } from 'lucide-react';
 import type { FileItem } from '../../models/vault';
 import { fetchText } from '../../services/fetchFile';
@@ -8,6 +8,8 @@ import { useToastStore } from '../../store/toastStore';
 import { Modal } from '../common/Modal';
 import { MarkdownViewer } from './renderers/MarkdownViewer';
 import { CodeViewer, TextViewer } from './renderers/CodeViewer';
+import { JsonViewer } from './renderers/JsonViewer';
+import { CsvViewer } from './renderers/CsvViewer';
 
 function formatJson(content: string): { text: string; error: string | null } {
 	try {
@@ -25,6 +27,8 @@ const LANG_BY_CATEGORY: Record<string, string> = {
 	txt: 'txt',
 };
 
+type JsonMode = 'tree' | 'pretty' | 'min';
+
 interface PreviewModalProps {
 	item: FileItem;
 	onClose: () => void;
@@ -36,7 +40,11 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 	const [content, setContent] = useState('');
 	const [errorMsg, setErrorMsg] = useState('');
 	const [view, setView] = useState<'render' | 'source'>('render');
+	const [jsonMode, setJsonMode] = useState<JsonMode>('tree');
 	const mdRef = useRef<HTMLDivElement>(null);
+
+	const category = item.category;
+	const isMedia = category === 'video' || category === 'audio';
 
 	async function load() {
 		setStatus('loading');
@@ -51,14 +59,29 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 	}
 
 	useEffect(() => {
+		if (isMedia) {
+			setContent('');
+			setStatus('ready');
+			return;
+		}
 		void load();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [item.url]);
+	}, [item.url, isMedia]);
 
-	const category = item.category;
 	const lang = LANG_BY_CATEGORY[category] ?? item.format;
 	const json = category === 'json' ? formatJson(content) : null;
 	const renderedText = json ? json.text : content;
+
+	const jsonParsed = useMemo(() => {
+		if (category !== 'json') return { error: null as string | null, value: undefined as unknown };
+		try {
+			return { error: null, value: JSON.parse(content) as unknown };
+		} catch {
+			return { error: 'JSON 格式有误，已展示原文', value: undefined as unknown };
+		}
+	}, [category, content]);
+
+	const minifiedJson = jsonParsed.value === undefined ? '' : JSON.stringify(jsonParsed.value);
 
 	async function copySource() {
 		const ok = await copyText(content);
@@ -69,6 +92,11 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 		const text = category === 'md' ? (mdRef.current?.textContent ?? '') : renderedText;
 		const ok = await copyText(text);
 		show(ok ? '已复制渲染内容' : '复制失败');
+	}
+
+	async function copyMinified() {
+		const ok = await copyText(minifiedJson);
+		show(ok ? '已复制压缩 JSON' : '复制失败');
 	}
 
 	async function copyLink() {
@@ -109,13 +137,45 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 								{json.error}
 							</p>
 						)}
-						<CodeViewer content={json?.text ?? content} language='json' />
+						<div className='json-toolbar'>
+							<button type='button' className={`btn btn--sm${jsonMode === 'tree' ? ' btn--primary' : ''}`} onClick={() => setJsonMode('tree')}>
+								折叠
+							</button>
+							<button type='button' className={`btn btn--sm${jsonMode === 'pretty' ? ' btn--primary' : ''}`} onClick={() => setJsonMode('pretty')}>
+								美化
+							</button>
+							<button type='button' className={`btn btn--sm${jsonMode === 'min' ? ' btn--primary' : ''}`} onClick={() => setJsonMode('min')}>
+								压缩
+							</button>
+							{jsonParsed.value !== undefined && (
+								<button type='button' className='btn btn--sm' onClick={copyMinified}>
+									复制压缩
+								</button>
+							)}
+						</div>
+						{jsonParsed.value === undefined ? (
+							<CodeViewer content={content} language='json' />
+						) : jsonMode === 'tree' ? (
+							<JsonViewer value={jsonParsed.value} />
+						) : jsonMode === 'pretty' ? (
+							<CodeViewer content={json?.text ?? content} language='json' />
+						) : (
+							<pre className='code-view json-min'>{minifiedJson}</pre>
+						)}
 					</div>
 				);
+			case 'csv':
+				return <CsvViewer content={content} />;
+			case 'video':
+				return <video className='media-player' controls src={item.url} />;
+			case 'audio':
+				return <audio className='media-player' controls src={item.url} />;
 			default:
 				return <CodeViewer content={content} language={lang} />;
 		}
 	}
+
+	const hasText = status === 'ready' && !isMedia && content.length > 0;
 
 	return (
 		<Modal title={item.name} onClose={onClose} wide>
@@ -126,7 +186,7 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 						{item.url}
 					</span>
 					<span className='preview-state'>
-						{status === 'ready' ? `已加载 · ${formatBytes(new Blob([content]).size)}` : status === 'loading' ? '加载中…' : '加载失败'}
+						{status === 'ready' ? (isMedia ? '可直接播放' : `已加载 · ${formatBytes(new Blob([content]).size)}`) : status === 'loading' ? '加载中…' : '加载失败'}
 					</span>
 				</div>
 				<div className='preview-body'>{renderBody()}</div>
@@ -136,12 +196,16 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 							{view === 'render' ? '查看源码' : '查看渲染'}
 						</button>
 					)}
-					<button type='button' className='btn' onClick={copyRendered} disabled={status !== 'ready'}>
-						<Copy size={15} /> 复制渲染内容
-					</button>
-					<button type='button' className='btn' onClick={copySource} disabled={status !== 'ready'}>
-						<Copy size={15} /> 复制原文
-					</button>
+					{hasText && (
+						<>
+							<button type='button' className='btn' onClick={copyRendered}>
+								<Copy size={15} /> 复制渲染内容
+							</button>
+							<button type='button' className='btn' onClick={copySource}>
+								<Copy size={15} /> 复制原文
+							</button>
+						</>
+					)}
 					<a className='btn' href={item.url} target='_blank' rel='noopener noreferrer'>
 						<ExternalLink size={15} /> 新窗口打开
 					</a>
