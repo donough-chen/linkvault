@@ -22,7 +22,7 @@ export function Modal({ title, onClose, children, wide }: ModalProps) {
 
 	// 通过 Portal 渲染到 body，避免被卡片等祖先的 transform/overflow 裁切
 	return createPortal(
-		<div className='overlay' onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+		<div className='overlay' onMouseDown={(e) => e.target === e.currentTarget && onClose()} onClick={(e) => e.stopPropagation()}>
 			<div className={`modal${wide ? ' modal--wide' : ''}`} role='dialog' aria-modal='true' aria-label={title}>
 				<header className='modal-head'>
 					<h2>{title}</h2>
@@ -30,7 +30,7 @@ export function Modal({ title, onClose, children, wide }: ModalProps) {
 						<X size={18} />
 					</button>
 				</header>
-				{children}
+				<div className='modal-body'>{children}</div>
 			</div>
 		</div>,
 		document.body,

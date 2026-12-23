@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { parseVault } from './models/vault';
 import { DRAFT_KEY, downloadJson } from './services/storage';
@@ -17,6 +17,7 @@ import { ConflictDialog } from './components/settings/ConflictDialog';
 import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
 import { LinkChecker } from './components/common/LinkChecker';
 import { DuplicateChecker } from './components/common/DuplicateChecker';
+import { BackToTop } from './components/common/BackToTop';
 
 const PreviewModal = lazy(() => import('./components/file/PreviewModal').then((m) => ({ default: m.PreviewModal })));
 
@@ -61,6 +62,22 @@ export default function App() {
 			meta.content = vault.settings.theme === 'dark' ? '#121417' : '#f7f8fa';
 		}
 	}, [vault.settings.theme]);
+
+	// 测量顶栏高度，供吸顶工具栏定位（响应断点/语言/Vault 变化）
+	useLayoutEffect(() => {
+		const header = document.querySelector('header');
+		if (!header) return;
+		const update = () =>
+			document.documentElement.style.setProperty('--topbar-h', `${header.offsetHeight}px`);
+		update();
+		const ro = new ResizeObserver(update);
+		ro.observe(header);
+		window.addEventListener('resize', update);
+		return () => {
+			ro.disconnect();
+			window.removeEventListener('resize', update);
+		};
+	}, []);
 
 	// 快捷键（可自定义）：在图片/文件页之间切换（输入状态下不响应）
 	useEffect(() => {
@@ -130,6 +147,8 @@ export default function App() {
 					<Route path='*' element={<Navigate to='/images' replace />} />
 				</Routes>
 			</main>
+
+			<BackToTop />
 
 			{previewFile && (
 				<Suspense fallback={null}>

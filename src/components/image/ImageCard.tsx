@@ -153,32 +153,32 @@ export function ImageCard({
 					</>
 				)}
 				{!selecting && (
-					<button
-						type='button'
-						className={`fav${item.favorite ? ' on' : ''}`}
-						aria-label={item.favorite ? t('unfavorite') : t('favorite')}
-						onClick={() => toggleFavorite(item.id)}
-					>
-						<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
-					</button>
+					<>
+						<button
+							type='button'
+							className={`fav${item.favorite ? ' on' : ''}`}
+							aria-label={item.favorite ? t('unfavorite') : t('favorite')}
+							onClick={() => toggleFavorite(item.id)}
+						>
+							<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
+						</button>
+						<div className='card-actions'>
+							<button type='button' title={t('copy')} aria-label={t('copy')} onClick={copy}>
+								<Copy size={15} />
+							</button>
+							<button type='button' title={t('edit')} aria-label={t('edit')} onClick={() => onEdit(item.id)}>
+								<Pencil size={15} />
+							</button>
+							<button type='button' className='danger' title={t('del')} aria-label={t('del')} onClick={() => setConfirming(true)}>
+								<Trash2 size={15} />
+							</button>
+						</div>
+					</>
 				)}
 			</div>
 			<div className='card-body'>
 				<strong title={item.name}>{item.name}</strong>
 				{meta && <small>{meta}</small>}
-				{!selecting && (
-					<div className='card-actions'>
-						<button type='button' onClick={copy}>
-							<Copy size={15} /> {t('copy')}
-						</button>
-						<button type='button' onClick={() => onEdit(item.id)}>
-							<Pencil size={15} /> {t('edit')}
-						</button>
-						<button type='button' className='danger' onClick={() => setConfirming(true)}>
-							<Trash2 size={15} /> {t('del')}
-						</button>
-					</div>
-				)}
 			</div>
 
 			{menu && (

@@ -105,6 +105,7 @@ main {
 	max-width: 1440px;
 	margin: auto;
 	padding: 16px clamp(16px, 4vw, 48px);
+  padding-top: 0;
 }
 .bar {
 	display: flex;
@@ -331,7 +332,13 @@ nav a.active {
 	line-height: 18px;
 }
 .chip--manage {
-	background: transparent;
+	background: var(--page);
+	position: sticky;
+	right: 0;
+	margin-left: auto;
+	flex-shrink: 0;
+	z-index: 1;
+	box-shadow: 4px 0 0 var(--page);
 }
 
 /* ---------- 工具栏 ---------- */
@@ -341,6 +348,10 @@ nav a.active {
 	gap: 16px;
 	margin-bottom: 20px;
 	flex-wrap: wrap;
+	position: sticky;
+	top: var(--topbar-h, 0px);
+	z-index: 15;
+	background: var(--page);
 }
 .toolbar .chips {
 	flex: 1 1 auto;
@@ -457,41 +468,108 @@ select {
 }
 .card-body small {
 	color: var(--muted);
-	font-size: 12.5px;
+	font-size: 10px;
 }
 .card-actions {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
 	display: flex;
-	gap: 4px;
-	margin-top: 4px;
+	gap: 6px;
 }
 .card-actions button {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	padding: 4px 10px;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: var(--card);
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border: none;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--card) 60%, transparent);
 	color: var(--muted);
-	font-size: 13px;
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
 	transition:
 		color 0.15s,
-		border-color 0.15s,
+		transform 0.15s,
 		background 0.15s;
 }
 .card-actions button:hover {
 	color: var(--text);
-	border-color: var(--muted-2);
+	background: color-mix(in srgb, var(--card) 85%, transparent);
+	transform: scale(1.08);
 }
 .card-actions button.danger:hover {
 	color: var(--danger);
-	border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
 }
 
 /* ---------- 文件列表 ---------- */
 .file-list {
 	display: grid;
 	gap: 10px;
+}
+.file-grid {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 16px;
+}
+.file-card-media {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 16 / 5;
+	background: var(--soft);
+}
+.file-card-type {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 10px 18px;
+	border-radius: 12px;
+	background: var(--card);
+	border: 1px solid var(--line);
+	color: var(--accent);
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.5px;
+	max-width: calc(100% - 32px);
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.file-card .card-body small {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.file-card .card-body em {
+	font-style: normal;
+	font-size: 12px;
+	color: var(--muted-2);
+}
+.file-card .file-actions {
+	gap: 4px;
+}
+.file-card .file-actions .btn {
+	padding: 5px 8px;
+	font-size: 12px;
+}
+@media (max-width: 1279px) {
+	.file-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+@media (max-width: 1023px) {
+	.file-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+@media (max-width: 767px) {
+	.file-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
 }
 .list-sentinel {
 	height: 1px;
@@ -591,19 +669,25 @@ select {
 .overlay {
 	position: fixed;
 	inset: 0;
-	z-index: 50;
+	z-index: 80;
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: center;
-	padding: 48px 16px;
+	padding: 32px 16px;
 	background: var(--overlay);
 	backdrop-filter: blur(6px);
-	overflow-y: auto;
+	overflow: hidden;
 	animation: fade-in 0.18s ease;
 }
 .modal {
 	width: 100%;
 	max-width: 480px;
+	max-height: calc(100vh - 64px);
+	max-height: calc(100dvh - 64px);
+	min-height: 160px;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
 	background: var(--elevated);
 	border: 1px solid var(--line);
 	border-radius: 16px;
@@ -614,6 +698,7 @@ select {
 	max-width: 640px;
 }
 .modal-head {
+	flex: none;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -624,6 +709,12 @@ select {
 	margin: 0;
 	font-size: 17px;
 	font-weight: 600;
+}
+.modal-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 .confirm-body {
 	padding: 20px;
@@ -819,7 +910,7 @@ select {
 	left: 50%;
 	bottom: calc(28px + env(safe-area-inset-bottom));
 	transform: translateX(-50%);
-	z-index: 60;
+	z-index: 90;
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -915,6 +1006,34 @@ select {
 .fab:active {
 	transform: scale(0.94);
 }
+.back-top {
+	position: fixed;
+	right: 20px;
+	bottom: calc(20px + env(safe-area-inset-bottom));
+	z-index: 29;
+	width: 44px;
+	height: 44px;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	background: var(--card);
+	color: var(--muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+	transition:
+		transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+		box-shadow 0.18s,
+		color 0.15s;
+}
+.back-top:hover {
+	transform: translateY(-2px);
+	color: var(--text);
+}
+.back-top:active {
+	transform: scale(0.94);
+}
 @media (min-width: 768px) {
 	.fab {
 		display: none;
@@ -937,8 +1056,8 @@ select {
 		padding: 10px;
 	}
 	.card-actions button {
-		padding: 5px 8px;
-		font-size: 12.5px;
+		width: 34px;
+		height: 34px;
 	}
 
 	/* 顶部栏：三行 */
@@ -949,7 +1068,7 @@ select {
 	}
 	.brand {
 		order: 1;
-		font-size: 16px;
+		font-size: 14px;
 	}
 	.bar-right {
 		order: 2;
@@ -966,6 +1085,13 @@ select {
 		max-width: none;
 		min-width: 0;
 	}
+	.bar .search input {
+		padding: 6px 36px 6px 32px;
+		font-size: 13px;
+	}
+	.bar .search-icon {
+		left: 10px;
+	}
 	nav {
 		order: 4;
 		width: 100%;
@@ -979,8 +1105,8 @@ select {
 	}
 	nav a {
 		justify-content: center;
-		padding: 8px 14px;
-		font-size: 14px;
+		padding: 5px 10px;
+		font-size: 13px;
 		border-radius: 9px;
 	}
 	.sync-label {
@@ -1008,15 +1134,8 @@ select {
 		border-radius: 20px 20px 0 0;
 		border-bottom: none;
 		max-height: 92dvh;
-		overflow-y: auto;
 		animation: sheet-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 		padding-bottom: env(safe-area-inset-bottom);
-	}
-	.modal-head {
-		position: sticky;
-		top: 0;
-		background: var(--elevated);
-		z-index: 1;
 	}
 	.confirm-actions {
 		flex-wrap: wrap;
@@ -1047,11 +1166,40 @@ select {
 
 	/* 工具栏 */
 	.toolbar {
-		gap: 10px;
+		gap: 4px;
 	}
+  .toolbar .chips .chip {
+    font-size: 12px;
+  }
 	.toolbar-right {
 		width: 100%;
+		flex-wrap: nowrap;
 		justify-content: space-between;
+		gap: 6px;
+	}
+	.toolbar-right .view-switch {
+		flex: none;
+	}
+	.toolbar-right .view-btn {
+		width: 26px;
+		height: 24px;
+	}
+	.toolbar-right select {
+		flex: 1 1 auto;
+		min-width: 0;
+		padding: 5px 8px;
+		font-size: 12px;
+	}
+	.toolbar-right .btn {
+		flex: none;
+		padding: 5px 10px;
+		font-size: 12px;
+	}
+	.btn--add {
+		display: none;
+	}
+	.back-top {
+		bottom: calc(88px + env(safe-area-inset-bottom));
 	}
 	select {
 		max-width: 100%;
@@ -2356,7 +2504,7 @@ mark {
 	inset: 0;
 	z-index: 60;
 	display: grid;
-	grid-template-columns: 1fr 320px;
+	grid-template-columns: 1fr var(--lightbox-panel-w, 320px);
 	background: color-mix(in srgb, #0b0d10 92%, transparent);
 	backdrop-filter: blur(6px);
 	animation: fade-in 0.2s ease;
@@ -2420,7 +2568,7 @@ mark {
 	left: 16px;
 }
 .lightbox-nav--next {
-	right: 16px;
+	right: calc(var(--lightbox-panel-w, 320px) + 16px);
 }
 .lightbox-counter {
 	position: absolute;
@@ -2505,6 +2653,7 @@ mark {
 
 @media (max-width: 767px) {
 	.lightbox {
+		--lightbox-panel-w: 0px;
 		grid-template-columns: 1fr;
 		grid-template-rows: 1fr auto;
 	}

@@ -59,7 +59,7 @@ export function FileCard({
 
 	return (
 		<article
-			className={`file-item${selecting ? ' card--selecting' : ''}${selected ? ' card--selected' : ''}${dragging ? ' card--dragging' : ''}${dragOver ? ' card--dragover' : ''}`}
+			className={`card file-card${selecting ? ' card--selecting' : ''}${selected ? ' card--selected' : ''}${dragging ? ' card--dragging' : ''}${dragOver ? ' card--dragover' : ''}`}
 			draggable={draggable}
 			onDragStart={onDragStart}
 			onDragOver={onDragOver}
@@ -67,57 +67,57 @@ export function FileCard({
 			onDragEnd={onDragEnd}
 			onClick={selecting ? onToggleSelect : undefined}
 		>
-			{selecting && (
-				<span className={`select-dot${selected ? ' on' : ''}`} aria-hidden>
-					{selected && <Check size={14} />}
-				</span>
-			)}
-			<span className='file-badge'>{(item.format ?? item.category).toUpperCase()}</span>
-			<div className='file-info'>
-				<div className='file-title'>
-					<strong title={item.name}>{item.name}</strong>
-					{!selecting && (
-						<button
-							type='button'
-							className={`fav mini${item.favorite ? ' on' : ''}`}
-							aria-label={item.favorite ? t('unfavorite') : t('favorite')}
-							onClick={() => toggleFileFavorite(item.id)}
-						>
-							<Heart size={15} fill={item.favorite ? 'currentColor' : 'none'} />
-						</button>
-					)}
-				</div>
+			<div className='file-card-media'>
+				{selecting && (
+					<span className={`select-dot${selected ? ' on' : ''}`} aria-hidden>
+						{selected && <Check size={14} />}
+					</span>
+				)}
+				<span className='file-card-type'>{(item.format ?? item.category).toUpperCase()}</span>
+				{!selecting && (
+					<button
+						type='button'
+						className={`fav${item.favorite ? ' on' : ''}`}
+						aria-label={item.favorite ? t('unfavorite') : t('favorite')}
+						onClick={() => toggleFileFavorite(item.id)}
+					>
+						<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
+					</button>
+				)}
+			</div>
+			<div className='card-body'>
+				<strong title={item.name}>{item.name}</strong>
 				<small title={item.url}>{item.url}</small>
 				<em>{[item.format?.toUpperCase(), item.size != null ? formatBytes(item.size) : null].filter(Boolean).join(' · ')}</em>
-			</div>
-			{!selecting && (
-				<div className='file-actions'>
-					{isPreview ? (
-						<button type='button' className='btn btn--primary' onClick={() => onPreview(item)}>
-							<Eye size={15} /> {t('preview')}
+				{!selecting && (
+					<div className='file-actions'>
+						{isPreview ? (
+							<button type='button' className='btn btn--primary' title={t('preview')} aria-label={t('preview')} onClick={() => onPreview(item)}>
+								<Eye size={15} />
+							</button>
+						) : (
+							<a className='btn btn--primary' title={t('open')} aria-label={t('open')} href={item.url} target='_blank'  rel='noopener noreferrer' onClick={() => recordVisit(item.id)}>
+								<ExternalLink size={15} />
+							</a>
+						)}
+						<button type='button' className='btn' title={t('copy')} aria-label={t('copy')} onClick={copy}>
+							<Copy size={15} />
 						</button>
-					) : (
-						<a className='btn btn--primary' href={item.url} target='_blank' rel='noopener noreferrer' onClick={() => recordVisit(item.id)}>
-							<ExternalLink size={15} /> {t('open')}
-						</a>
-					)}
-					<button type='button' className='btn' onClick={copy}>
-						<Copy size={15} /> {t('copy')}
-					</button>
-					<button type='button' className='btn' title={t('duplicateItem')} aria-label={t('duplicateItem')} onClick={() => { duplicateFile(item.id); show(t('duplicatedItem')); }}>
-						<CopyPlus size={15} />
-					</button>
-					<button type='button' className='btn' title={t('qrcode')} aria-label={t('qrcode')} onClick={() => setShowQr(true)}>
-						<QrCode size={15} />
-					</button>
-					<button type='button' className='btn' onClick={() => onEdit(item.id)}>
-						<Pencil size={15} /> {t('edit')}
-					</button>
-					<button type='button' className='btn' aria-label={t('del')} onClick={() => setConfirming(true)}>
-						<Trash2 size={15} />
-					</button>
-				</div>
-			)}
+						<button type='button' className='btn' title={t('duplicateItem')} aria-label={t('duplicateItem')} onClick={() => { duplicateFile(item.id); show(t('duplicatedItem')); }}>
+							<CopyPlus size={15} />
+						</button>
+						<button type='button' className='btn' title={t('qrcode')} aria-label={t('qrcode')} onClick={() => setShowQr(true)}>
+							<QrCode size={15} />
+						</button>
+						<button type='button' className='btn' title={t('edit')} aria-label={t('edit')} onClick={() => onEdit(item.id)}>
+							<Pencil size={15} />
+						</button>
+						<button type='button' className='btn' title={t('del')} aria-label={t('del')} onClick={() => setConfirming(true)}>
+							<Trash2 size={15} />
+						</button>
+					</div>
+				)}
+			</div>
 			{showQr && <QrCodeModal url={item.url} name={item.name} onClose={() => setShowQr(false)} />}
 			{confirming && (
 				<ConfirmDialog

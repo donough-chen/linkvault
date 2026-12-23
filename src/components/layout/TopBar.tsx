@@ -38,7 +38,7 @@ export function TopBar({ onImport, onExport }: TopBarProps) {
 		<header>
 			<div className='bar'>
 				<b className='brand'>
-					<Link2 size={18} className='brand-mark' /> LinkVault
+					<Link2 size={18} className='brand-mark' /> {t('brand')}
 				</b>
 				<GlobalSearch />
 				<nav aria-label='资源类型' title='按 G 在图片/文件间切换'>

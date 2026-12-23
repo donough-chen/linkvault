@@ -257,7 +257,7 @@ export function ImagesPage() {
 					<button type='button' className={`btn${selecting ? ' btn--primary' : ''}`} onClick={() => (selecting ? clearSelection() : setSelecting(true))}>
 						<ListChecks size={16} /> {selecting ? t('cancelMultiSelect') : t('multiSelect')}
 					</button>
-					<button type='button' className='btn btn--primary' onClick={() => openAdd()}>
+					<button type='button' className='btn btn--primary btn--add' onClick={() => openAdd()}>
 						<Plus size={16} /> {t('addImage')}
 					</button>
 				</div>

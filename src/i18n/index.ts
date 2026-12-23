@@ -3,6 +3,7 @@ import { useVaultStore } from '../store/vaultStore';
 export type Lang = 'zh' | 'en';
 
 const zh = {
+	brand: '链接库',
 	// 导航
 	navImages: '图片',
 	navFiles: '文件',
@@ -196,6 +197,7 @@ const zh = {
 	loading: '加载中',
 	checking: '检测中…',
 	generating: '正在生成',
+	backToTop: '回到顶部',
 
 	// 批量操作
 	batchOps: '批量操作',
@@ -362,6 +364,7 @@ const zh = {
 };
 
 const en: Record<keyof typeof zh, string> = {
+	brand: 'Links',
 	navImages: 'Images',
 	navFiles: 'Files',
 	searchPlaceholder: 'Search images & files…',
@@ -543,6 +546,7 @@ const en: Record<keyof typeof zh, string> = {
 	loading: 'Loading…',
 	checking: 'Checking…',
 	generating: 'Generating…',
+	backToTop: 'Back to top',
 
 	batchOps: 'Batch actions',
 	selectedCount: '{n} selected',

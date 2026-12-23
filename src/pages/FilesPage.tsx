@@ -243,7 +243,7 @@ export function FilesPage() {
 					<button type='button' className={`btn${selecting ? ' btn--primary' : ''}`} onClick={() => (selecting ? clearSelection() : setSelecting(true))}>
 						<ListChecks size={16} /> {selecting ? t('cancelMultiSelect') : t('multiSelect')}
 					</button>
-					<button type='button' className='btn btn--primary' onClick={() => openAdd()}>
+					<button type='button' className='btn btn--primary btn--add' onClick={() => openAdd()}>
 						<Plus size={16} /> {t('addFile')}
 					</button>
 				</div>
@@ -268,13 +268,13 @@ export function FilesPage() {
 							{timelineGroups.map((g) => (
 								<section key={g.bucket} className='timeline-group'>
 									<h3 className='timeline-title'>{g.label}</h3>
-									<div className='file-list'>{g.items.map((f) => renderCard(f))}</div>
+									<div className='file-grid'>{g.items.map((f) => renderCard(f))}</div>
 								</section>
 							))}
 						</div>
 					) : (
 						<>
-							<div className='file-list'>{visible.map((f) => renderCard(f))}</div>
+							<div className='file-grid'>{visible.map((f) => renderCard(f))}</div>
 							{enabled && <div ref={sentinelRef} className='list-sentinel' aria-hidden='true' />}
 						</>
 					)}
