@@ -87,3 +87,10 @@ export async function listGistCommits(token: string, id: string): Promise<GistCo
 	if (!res.ok) return handleError(res);
 	return (await res.json()) as GistCommit[];
 }
+
+/** 获取指定 revision（commit sha）的 Gist 快照，用于历史版本恢复。 */
+export async function getGistRevision(token: string, id: string, sha: string): Promise<GistResponse> {
+	const res = await request(token, `/gists/${id}/${sha}`);
+	if (!res.ok) return handleError(res);
+	return (await res.json()) as GistResponse;
+}

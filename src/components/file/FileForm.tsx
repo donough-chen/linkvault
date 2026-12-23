@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { FileItem } from '../../models/vault';
 import { defaultOpenMode, extractFileName, inferFileCategory, inferFormat } from '../../services/metadata';
+import { toRawGithubUrl } from '../../utils/github';
 import { selectDuplicateFileUrl, useVaultStore } from '../../store/vaultStore';
 import { useToastStore } from '../../store/toastStore';
 import { Modal } from '../common/Modal';
@@ -104,6 +105,15 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 					文件链接 <span className='req'>*</span>
 					<input type='url' value={url} placeholder='https://…' autoFocus onChange={(e) => setUrl(e.target.value)} />
 				</label>
+
+				{toRawGithubUrl(url.trim()) && (
+					<p className='form-warn'>
+						检测到 GitHub 网页链接，站内预览需使用 raw 链接。
+						<button type='button' className='btn btn--ghost' onClick={() => setUrl(toRawGithubUrl(url.trim())!)}>
+							转换为 raw 链接
+						</button>
+					</p>
+				)}
 
 				<label>
 					名称 <span className='req'>*</span>

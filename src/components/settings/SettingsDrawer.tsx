@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Link2, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, History, Link2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useUiStore } from '../../store/uiStore';
 import { useSyncStore } from '../../store/syncStore';
 import { getGist } from '../../services/gist';
 import { Modal } from '../common/Modal';
+import { GistHistory } from './GistHistory';
 
 export function SettingsDrawer() {
 	const closeSettings = useUiStore((s) => s.closeSettings);
@@ -20,6 +21,7 @@ export function SettingsDrawer() {
 	const [showToken, setShowToken] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [msg, setMsg] = useState('');
+	const [showHistory, setShowHistory] = useState(false);
 
 	async function bind() {
 		const t = token.trim();
@@ -77,6 +79,9 @@ export function SettingsDrawer() {
 								<button type='button' className='btn btn--primary' onClick={() => void sync()} disabled={status === 'syncing'}>
 									<RefreshCw size={15} className={status === 'syncing' ? 'spin' : ''} /> 立即同步
 								</button>
+								<button type='button' className='btn' onClick={() => setShowHistory(true)}>
+									<History size={15} /> 历史版本
+								</button>
 								<button type='button' className='btn' onClick={clearConnection}>
 									<Trash2 size={15} /> 清除连接
 								</button>
@@ -125,6 +130,8 @@ export function SettingsDrawer() {
 					</p>
 				</section>
 			</div>
+
+			{showHistory && <GistHistory onClose={() => setShowHistory(false)} />}
 		</Modal>
 	);
 }
