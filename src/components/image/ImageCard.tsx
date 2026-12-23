@@ -15,6 +15,7 @@ interface ImageCardProps {
 
 export function ImageCard({ item, category, onEdit }: ImageCardProps) {
 	const [failed, setFailed] = useState(false);
+	const [loaded, setLoaded] = useState(false);
 	const [confirming, setConfirming] = useState(false);
 	const show = useToastStore((s) => s.show);
 	const deleteImage = useVaultStore((s) => s.deleteImage);
@@ -37,9 +38,19 @@ export function ImageCard({ item, category, onEdit }: ImageCardProps) {
 						</button>
 					</div>
 				) : (
-					<a href={item.url} target='_blank' rel='noopener noreferrer' title='在新窗口打开原图'>
-						<img src={item.url} alt={item.name} loading='lazy' decoding='async' onError={() => setFailed(true)} />
-					</a>
+					<>
+						<a href={item.url} target='_blank' rel='noopener noreferrer' title='在新窗口打开原图'>
+							<img
+								src={item.url}
+								alt={item.name}
+								loading='lazy'
+								decoding='async'
+								onLoad={() => setLoaded(true)}
+								onError={() => setFailed(true)}
+							/>
+						</a>
+						{!loaded && <div className='skeleton card-media-skeleton' aria-hidden />}
+					</>
 				)}
 				<button
 					type='button'

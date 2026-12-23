@@ -98,6 +98,7 @@ header {
 	background: color-mix(in srgb, var(--card) 88%, transparent);
 	backdrop-filter: blur(14px);
 	border-bottom: 1px solid var(--line);
+	padding-top: env(safe-area-inset-top);
 }
 .bar,
 main {
@@ -385,6 +386,11 @@ select {
 	width: 100%;
 	aspect-ratio: 4 / 3;
 	object-fit: cover;
+}
+.card-media-skeleton {
+	position: absolute;
+	inset: 0;
+	border-radius: 0;
 }
 .card-fallback {
 	display: grid;
@@ -715,7 +721,7 @@ select {
 .toast {
 	position: fixed;
 	left: 50%;
-	bottom: 28px;
+	bottom: calc(28px + env(safe-area-inset-bottom));
 	transform: translateX(-50%);
 	z-index: 60;
 	display: flex;
@@ -786,6 +792,39 @@ select {
 	outline-offset: 2px;
 }
 
+/* ---------- 悬浮添加按钮（移动端） ---------- */
+.fab {
+	position: fixed;
+	right: 20px;
+	bottom: calc(20px + env(safe-area-inset-bottom));
+	z-index: 30;
+	width: 56px;
+	height: 56px;
+	border: none;
+	border-radius: 50%;
+	background: var(--accent);
+	color: #fff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+	transition:
+		transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+		box-shadow 0.18s;
+}
+.fab:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+}
+.fab:active {
+	transform: scale(0.94);
+}
+@media (min-width: 768px) {
+	.fab {
+		display: none;
+	}
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 1279px) {
 	.grid {
@@ -834,12 +873,19 @@ select {
 	nav {
 		order: 4;
 		width: 100%;
-		overflow-x: auto;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
 		gap: 4px;
+		padding: 4px;
+		border: 1px solid var(--line);
+		border-radius: 12px;
+		background: var(--card);
 	}
 	nav a {
-		padding: 6px 14px;
+		justify-content: center;
+		padding: 8px 14px;
 		font-size: 14px;
+		border-radius: 9px;
 	}
 	.sync-label {
 		display: none;
@@ -868,6 +914,7 @@ select {
 		max-height: 92dvh;
 		overflow-y: auto;
 		animation: sheet-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+		padding-bottom: env(safe-area-inset-bottom);
 	}
 	.modal-head {
 		position: sticky;

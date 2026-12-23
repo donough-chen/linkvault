@@ -108,6 +108,11 @@ export function ImagesPage() {
 				/>
 			)}
 			{managing && <CategoryManager onClose={() => setManaging(false)} />}
+			{vault.images.length > 0 && (
+				<button type='button' className='fab' aria-label='添加图片' onClick={() => setForm({ mode: 'add' })}>
+					<Plus size={24} />
+				</button>
+			)}
 		</section>
 	);
 }

@@ -46,6 +46,10 @@ export default function App() {
 
 	useEffect(() => {
 		document.documentElement.dataset.theme = vault.settings.theme;
+		const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+		if (meta) {
+			meta.content = vault.settings.theme === 'dark' ? '#121417' : '#f7f8fa';
+		}
 	}, [vault.settings.theme]);
 
 	async function importFile(file: File) {

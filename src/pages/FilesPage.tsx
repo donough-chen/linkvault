@@ -82,6 +82,11 @@ export function FilesPage() {
 					onClose={() => setForm(null)}
 				/>
 			)}
+			{vault.files.length > 0 && (
+				<button type='button' className='fab' aria-label='添加文件' onClick={() => setForm({ mode: 'add' })}>
+					<Plus size={24} />
+				</button>
+			)}
 		</section>
 	);
 }
