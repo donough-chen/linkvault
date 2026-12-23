@@ -9,6 +9,7 @@ interface ImageFormProps {
 	mode: 'add' | 'edit';
 	item?: ImageItem;
 	defaultCategory?: string;
+	initialUrl?: string;
 	onClose: () => void;
 }
 
@@ -16,13 +17,13 @@ function isImageUrl(value: string): boolean {
 	return /^https?:\/\//i.test(value) || /^data:image\//i.test(value);
 }
 
-export function ImageForm({ mode, item, defaultCategory, onClose }: ImageFormProps) {
+export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: ImageFormProps) {
 	const vault = useVaultStore((s) => s.vault);
 	const addImage = useVaultStore((s) => s.addImage);
 	const updateImage = useVaultStore((s) => s.updateImage);
 	const show = useToastStore((s) => s.show);
 
-	const [url, setUrl] = useState(item?.url ?? '');
+	const [url, setUrl] = useState(item?.url ?? initialUrl ?? '');
 	const [name, setName] = useState(item?.name ?? '');
 	const [category, setCategory] = useState(item?.category ?? defaultCategory ?? vault.settings.defaultImageCategory);
 	const [format, setFormat] = useState(item?.format ?? '');

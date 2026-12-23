@@ -1,22 +1,25 @@
 import { useState } from 'react';
-import { Copy, Heart, Pencil, Trash2 } from 'lucide-react';
+import { Copy, ExternalLink, Heart, Link2, Pencil, Trash2 } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
-import { imageMetaLine } from '../../utils/format';
+import { imageHtml, imageMarkdown, imageMetaLine } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { ContextMenu } from '../common/ContextMenu';
 
 interface ImageCardProps {
 	item: ImageItem;
 	category?: ImageCategory;
 	onEdit: (id: string) => void;
+	onOpen: () => void;
 }
 
-export function ImageCard({ item, category, onEdit }: ImageCardProps) {
+export function ImageCard({ item, category, onEdit, onOpen }: ImageCardProps) {
 	const [failed, setFailed] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const [confirming, setConfirming] = useState(false);
+	const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
 	const show = useToastStore((s) => s.show);
 	const deleteImage = useVaultStore((s) => s.deleteImage);
 	const toggleFavorite = useVaultStore((s) => s.toggleFavorite);
@@ -27,9 +30,19 @@ export function ImageCard({ item, category, onEdit }: ImageCardProps) {
 		show(ok ? '已复制链接' : '复制失败，请手动复制');
 	}
 
+	async function copyMd() {
+		const ok = await copyText(imageMarkdown(item));
+		show(ok ? '已复制 Markdown' : '复制失败，请手动复制');
+	}
+
+	async function copyHtml() {
+		const ok = await copyText(imageHtml(item));
+		show(ok ? '已复制 HTML' : '复制失败，请手动复制');
+	}
+
 	return (
-		<article className='card'>
-			<div className='card-media'>
+		<article className='card' onContextMenu={(e) => e.preventDefault()}>
+			<div className='card-media' onContextMenu={(e) => setMenu({ x: e.clientX, y: e.clientY })}>
 				{failed ? (
 					<div className='card-fallback'>
 						<span>链接可能已失效</span>
@@ -39,7 +52,7 @@ export function ImageCard({ item, category, onEdit }: ImageCardProps) {
 					</div>
 				) : (
 					<>
-						<a href={item.url} target='_blank' rel='noopener noreferrer' title='在新窗口打开原图'>
+						<button type='button' className='card-media-open' aria-label='查看大图' onClick={onOpen}>
 							<img
 								src={item.url}
 								alt={item.name}
@@ -48,7 +61,7 @@ export function ImageCard({ item, category, onEdit }: ImageCardProps) {
 								onLoad={() => setLoaded(true)}
 								onError={() => setFailed(true)}
 							/>
-						</a>
+						</button>
 						{!loaded && <div className='skeleton card-media-skeleton' aria-hidden />}
 					</>
 				)}
@@ -61,7 +74,7 @@ export function ImageCard({ item, category, onEdit }: ImageCardProps) {
 					<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
 				</button>
 			</div>
-			<div className='card-body'>
+			<div className='card-body' onContextMenu={(e) => setMenu({ x: e.clientX, y: e.clientY })}>
 				<strong title={item.name}>{item.name}</strong>
 				{meta && <small>{meta}</small>}
 				<div className='card-actions'>
@@ -76,14 +89,27 @@ export function ImageCard({ item, category, onEdit }: ImageCardProps) {
 					</button>
 				</div>
 			</div>
+
+			{menu && (
+				<ContextMenu
+					x={menu.x}
+					y={menu.y}
+					onClose={() => setMenu(null)}
+					items={[
+						{ label: '复制链接', icon: <Link2 size={15} />, onClick: () => void copy() },
+						{ label: '复制 Markdown', icon: <Copy size={15} />, onClick: () => void copyMd() },
+						{ label: '复制 HTML', icon: <Copy size={15} />, onClick: () => void copyHtml() },
+						{ label: '在新窗口打开', icon: <ExternalLink size={15} />, onClick: () => window.open(item.url, '_blank', 'noopener,noreferrer') },
+						{ label: '编辑', icon: <Pencil size={15} />, onClick: () => onEdit(item.id) },
+						{ label: '删除', icon: <Trash2 size={15} />, danger: true, onClick: () => setConfirming(true) },
+					]}
+				/>
+			)}
+
 			{confirming && (
 				<ConfirmDialog
 					title='删除图片'
-					message={
-						<>
-							确定删除「{item.name}」？删除后 3 秒内可撤销。
-						</>
-					}
+					message={<>确定删除「{item.name}」？删除后 3 秒内可撤销。</>}
 					onClose={() => setConfirming(false)}
 					actions={[
 						{

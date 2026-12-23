@@ -1,4 +1,8 @@
-import type { ImageItem } from '../models/vault';
+import type { FileItem, ImageItem } from '../models/vault';
+
+function escapeHtml(s: string): string {
+	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 export function formatBytes(n: number): string {
 	if (!Number.isFinite(n) || n < 0) return '—';
@@ -15,6 +19,21 @@ export function imageMetaLine(item: ImageItem): string {
 	if (item.width != null && item.height != null) parts.push(`${item.width}×${item.height}`);
 	if (item.size != null) parts.push(formatBytes(item.size));
 	return parts.join(' · ');
+}
+
+/** 图片的 Markdown 语法：`![名称](链接)`。 */
+export function imageMarkdown(item: ImageItem): string {
+	return `![${item.name}](${item.url})`;
+}
+
+/** 图片的 HTML `<img>` 标签。 */
+export function imageHtml(item: ImageItem): string {
+	return `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}" />`;
+}
+
+/** 文件的 Markdown 链接语法：`[名称](链接)`。 */
+export function fileMarkdown(item: FileItem): string {
+	return `[${item.name}](${item.url})`;
 }
 
 /** 相对时间描述，用于同步状态。 */

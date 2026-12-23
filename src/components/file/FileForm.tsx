@@ -9,6 +9,7 @@ interface FileFormProps {
 	mode: 'add' | 'edit';
 	item?: FileItem;
 	defaultCategory?: string;
+	initialUrl?: string;
 	onClose: () => void;
 }
 
@@ -16,13 +17,13 @@ function isHttpUrl(value: string): boolean {
 	return /^https?:\/\//i.test(value);
 }
 
-export function FileForm({ mode, item, defaultCategory, onClose }: FileFormProps) {
+export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: FileFormProps) {
 	const vault = useVaultStore((s) => s.vault);
 	const addFile = useVaultStore((s) => s.addFile);
 	const updateFile = useVaultStore((s) => s.updateFile);
 	const show = useToastStore((s) => s.show);
 
-	const [url, setUrl] = useState(item?.url ?? '');
+	const [url, setUrl] = useState(item?.url ?? initialUrl ?? '');
 	const [name, setName] = useState(item?.name ?? '');
 	const [category, setCategory] = useState(item?.category ?? defaultCategory ?? '');
 	const [format, setFormat] = useState(item?.format ?? '');
