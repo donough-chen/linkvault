@@ -121,12 +121,28 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 			</button>
 
 			{index > 0 && (
-				<button type='button' className='lightbox-nav lightbox-nav--prev' aria-label={t('prev')} onClick={() => onNavigate(index - 1)}>
+				<button
+					type='button'
+					className='lightbox-nav lightbox-nav--prev'
+					aria-label={t('prev')}
+					onClick={(e) => {
+						e.stopPropagation();
+						onNavigate(index - 1);
+					}}
+				>
 					<ChevronLeft size={26} />
 				</button>
 			)}
 			{index < items.length - 1 && (
-				<button type='button' className='lightbox-nav lightbox-nav--next' aria-label={t('next')} onClick={() => onNavigate(index + 1)}>
+				<button
+					type='button'
+					className='lightbox-nav lightbox-nav--next'
+					aria-label={t('next')}
+					onClick={(e) => {
+						e.stopPropagation();
+						onNavigate(index + 1);
+					}}
+				>
 					<ChevronRight size={26} />
 				</button>
 			)}
