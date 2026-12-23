@@ -1,10 +1,12 @@
 import { useState, type DragEvent as ReactDragEvent } from 'react';
-import { Check, Copy, ExternalLink, Eye, Heart, Pencil, QrCode, Trash2 } from 'lucide-react';
+import { Check, Copy, CopyPlus, ExternalLink, Eye, Heart, Pencil, QrCode, Trash2 } from 'lucide-react';
 import type { FileItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
 import { formatBytes } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
+import { useVisitStatsStore } from '../../store/visitStatsStore';
+import { useT } from '../../i18n';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { QrCodeModal } from '../common/QrCodeModal';
 
@@ -41,15 +43,18 @@ export function FileCard({
 }: FileCardProps) {
 	const [confirming, setConfirming] = useState(false);
 	const [showQr, setShowQr] = useState(false);
+	const { t } = useT();
 	const show = useToastStore((s) => s.show);
 	const deleteFile = useVaultStore((s) => s.deleteFile);
 	const toggleFileFavorite = useVaultStore((s) => s.toggleFileFavorite);
+	const duplicateFile = useVaultStore((s) => s.duplicateFile);
+	const recordVisit = useVisitStatsStore((s) => s.record);
 
 	const isPreview = item.openMode === 'preview';
 
 	async function copy() {
 		const ok = await copyText(item.url);
-		show(ok ? '已复制链接' : '复制失败，请手动复制');
+		show(ok ? t('copiedLink') : t('copyFailed'));
 	}
 
 	return (
@@ -75,7 +80,7 @@ export function FileCard({
 						<button
 							type='button'
 							className={`fav mini${item.favorite ? ' on' : ''}`}
-							aria-label={item.favorite ? '取消收藏' : '收藏'}
+							aria-label={item.favorite ? t('unfavorite') : t('favorite')}
 							onClick={() => toggleFileFavorite(item.id)}
 						>
 							<Heart size={15} fill={item.favorite ? 'currentColor' : 'none'} />
@@ -89,23 +94,26 @@ export function FileCard({
 				<div className='file-actions'>
 					{isPreview ? (
 						<button type='button' className='btn btn--primary' onClick={() => onPreview(item)}>
-							<Eye size={15} /> 预览
+							<Eye size={15} /> {t('preview')}
 						</button>
 					) : (
-						<a className='btn btn--primary' href={item.url} target='_blank' rel='noopener noreferrer'>
-							<ExternalLink size={15} /> 打开
+						<a className='btn btn--primary' href={item.url} target='_blank' rel='noopener noreferrer' onClick={() => recordVisit(item.id)}>
+							<ExternalLink size={15} /> {t('open')}
 						</a>
 					)}
 					<button type='button' className='btn' onClick={copy}>
-						<Copy size={15} /> 复制
+						<Copy size={15} /> {t('copy')}
 					</button>
-					<button type='button' className='btn' title='二维码' aria-label='二维码' onClick={() => setShowQr(true)}>
+					<button type='button' className='btn' title={t('duplicateItem')} aria-label={t('duplicateItem')} onClick={() => { duplicateFile(item.id); show(t('duplicatedItem')); }}>
+						<CopyPlus size={15} />
+					</button>
+					<button type='button' className='btn' title={t('qrcode')} aria-label={t('qrcode')} onClick={() => setShowQr(true)}>
 						<QrCode size={15} />
 					</button>
 					<button type='button' className='btn' onClick={() => onEdit(item.id)}>
-						<Pencil size={15} /> 编辑
+						<Pencil size={15} /> {t('edit')}
 					</button>
-					<button type='button' className='btn' aria-label='删除' onClick={() => setConfirming(true)}>
+					<button type='button' className='btn' aria-label={t('del')} onClick={() => setConfirming(true)}>
 						<Trash2 size={15} />
 					</button>
 				</div>
@@ -113,17 +121,17 @@ export function FileCard({
 			{showQr && <QrCodeModal url={item.url} name={item.name} onClose={() => setShowQr(false)} />}
 			{confirming && (
 				<ConfirmDialog
-					title='删除文件'
-					message={<>确定删除「{item.name}」？删除后 3 秒内可撤销。</>}
+					title={t('deleteFile')}
+					message={t('confirmDeleteItem', { name: item.name })}
 					onClose={() => setConfirming(false)}
 					actions={[
 						{
-							label: '删除',
+							label: t('del'),
 							variant: 'danger',
 							onClick: () => {
 								setConfirming(false);
 								deleteFile(item.id);
-								show('已删除，点击撤销', { undo: true });
+								show(t('deletedUndo'), { undo: true });
 							},
 						},
 					]}

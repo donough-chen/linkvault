@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ListChecks, Plus } from 'lucide-react';
+import { LayoutGrid, List, ListChecks, Plus } from 'lucide-react';
+import type { FileItem } from '../models/vault';
+import { groupByTime } from '../utils/timeline';
 import { useInfiniteList } from '../hooks/useInfiniteList';
 import { useVaultStore } from '../store/vaultStore';
 import { useToastStore } from '../store/toastStore';
 import { useUiStore } from '../store/uiStore';
+import { useVisitStatsStore } from '../store/visitStatsStore';
+import { useShortcutsStore } from '../store/shortcutsStore';
+import { useT } from '../i18n';
 import { CategoryChips } from '../components/layout/CategoryChips';
 import { FileCard } from '../components/file/FileCard';
 import { FileForm } from '../components/file/FileForm';
@@ -12,18 +17,23 @@ import { BatchBar } from '../components/common/BatchBar';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 export function FilesPage() {
+	const { t } = useT();
 	const vault = useVaultStore((s) => s.vault);
 	const show = useToastStore((s) => s.show);
 	const openPreview = useUiStore((s) => s.openPreview);
+	const addRequest = useUiStore((s) => s.addRequest);
+	const consumeAdd = useUiStore((s) => s.consumeAdd);
 	const deleteFiles = useVaultStore((s) => s.deleteFiles);
 	const moveFiles = useVaultStore((s) => s.moveFiles);
 	const addTagFiles = useVaultStore((s) => s.addTagFiles);
 	const setFavoriteFiles = useVaultStore((s) => s.setFavoriteFiles);
 	const reorderFiles = useVaultStore((s) => s.reorderFiles);
+	const visitCounts = useVisitStatsStore((s) => s.counts);
 
 	const [category, setCategory] = useState('');
 	const [tag, setTag] = useState('');
-	const [sort, setSort] = useState<'newest' | 'updated' | 'name' | 'manual'>('newest');
+	const [sort, setSort] = useState<'newest' | 'updated' | 'name' | 'manual' | 'frequent'>('newest');
+	const [view, setView] = useState<'grid' | 'timeline'>('grid');
 	const [form, setForm] = useState<null | { mode: 'add' } | { mode: 'edit'; id: string }>(null);
 	const [initialUrl, setInitialUrl] = useState<string | undefined>();
 	const [selecting, setSelecting] = useState(false);
@@ -58,13 +68,18 @@ export function FilesPage() {
 				return [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 			case 'manual':
 				return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+			case 'frequent':
+				return [...list].sort((a, b) => (visitCounts[b.id] ?? 0) - (visitCounts[a.id] ?? 0) || b.createdAt.localeCompare(a.createdAt));
 			default:
 				return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 		}
-	}, [vault.files, category, tag, sort]);
+	}, [vault.files, category, tag, sort, visitCounts]);
 
 	const { count, enabled, sentinelRef } = useInfiniteList(shown.length);
 	const visible = shown.slice(0, count);
+
+	const timelineSorted = useMemo(() => [...shown].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [shown]);
+	const timelineGroups = useMemo(() => (view === 'timeline' ? groupByTime(timelineSorted, (f) => f.createdAt) : []), [view, timelineSorted]);
 
 	const editingItem = form?.mode === 'edit' ? vault.files.find((f) => f.id === form.id) : undefined;
 
@@ -78,10 +93,47 @@ export function FilesPage() {
 		setDragOverId(null);
 	}
 
+	function renderCard(f: FileItem) {
+		return (
+			<FileCard
+				key={f.id}
+				item={f}
+				onEdit={(id) => setForm({ mode: 'edit', id })}
+				onPreview={openPreview}
+				selecting={selecting}
+				selected={selected.has(f.id)}
+				onToggleSelect={() => toggleSelect(f.id)}
+				draggable={canDrag}
+				dragging={dragId === f.id}
+				dragOver={dragOverId === f.id}
+				onDragStart={() => setDragId(f.id)}
+				onDragOver={(e) => {
+					if (canDrag) {
+						e.preventDefault();
+						setDragOverId(f.id);
+					}
+				}}
+				onDrop={() => handleDrop(f.id)}
+				onDragEnd={() => {
+					setDragId(null);
+					setDragOverId(null);
+				}}
+			/>
+		);
+	}
+
 	function openAdd(url?: string) {
 		setInitialUrl(url);
 		setForm({ mode: 'add' });
 	}
+
+	// 命令面板/全局触发的「新建文件」请求
+	useEffect(() => {
+		if (addRequest === 'file') {
+			openAdd();
+			consumeAdd();
+		}
+	}, [addRequest]);
 
 	function clearSelection() {
 		setSelected(new Set());
@@ -104,32 +156,33 @@ export function FilesPage() {
 
 	function batchMove(cat: string) {
 		moveFiles([...selected], cat);
-		show('已移动');
+		show(t('moved'));
 		clearSelection();
 	}
 
-	function batchAddTag(t: string) {
-		addTagFiles([...selected], t);
-		show('已添加标签');
+	function batchAddTag(tag: string) {
+		addTagFiles([...selected], tag);
+		show(t('tagAdded'));
 		clearSelection();
 	}
 
 	function batchFavorite() {
 		setFavoriteFiles([...selected], true);
-		show('已收藏');
+		show(t('favorited'));
 		clearSelection();
 	}
 
 	function batchDelete() {
 		deleteFiles([...selected]);
 		setConfirmDelete(false);
-		show('已删除，点击撤销', { undo: true });
+		show(t('deletedUndo'), { undo: true });
 		clearSelection();
 	}
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
+			const key = useShortcutsStore.getState().config.newItem.toLowerCase();
+			if (e.key.toLowerCase() !== key || e.metaKey || e.ctrlKey || e.altKey) return;
 			const el = e.target as HTMLElement | null;
 			if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
 			openAdd();
@@ -162,74 +215,69 @@ export function FilesPage() {
 					onSelect={setCategory}
 				/>
 				<div className='toolbar-right'>
+					<div className='view-switch' role='group' aria-label={t('viewSwitch')}>
+						<button type='button' className={`view-btn${view === 'grid' ? ' on' : ''}`} aria-label={t('viewGrid')} title={t('viewGrid')} onClick={() => setView('grid')}>
+							<LayoutGrid size={16} />
+						</button>
+						<button type='button' className={`view-btn${view === 'timeline' ? ' on' : ''}`} aria-label={t('viewTimeline')} title={t('viewTimeline')} onClick={() => setView('timeline')}>
+							<List size={16} />
+						</button>
+					</div>
 					{allTags.length > 0 && (
-						<select value={tag} onChange={(e) => setTag(e.target.value)} aria-label='标签筛选'>
-							<option value=''>全部标签</option>
-							{allTags.map((t) => (
-								<option key={t} value={t}>
-									#{t}
+						<select value={tag} onChange={(e) => setTag(e.target.value)} aria-label={t('tagFilter')}>
+							<option value=''>{t('allTags')}</option>
+							{allTags.map((tg) => (
+								<option key={tg} value={tg}>
+									#{tg}
 								</option>
 							))}
 						</select>
 					)}
-					<select value={sort} onChange={(e) => setSort(e.target.value as 'newest' | 'updated' | 'name' | 'manual')} aria-label='排序方式'>
-						<option value='newest'>最新添加</option>
-						<option value='updated'>最近修改</option>
-						<option value='name'>名称 A→Z</option>
-						<option value='manual'>手动排序</option>
+					<select value={sort} onChange={(e) => setSort(e.target.value as 'newest' | 'updated' | 'name' | 'manual' | 'frequent')} aria-label={t('sortLabel')}>
+						<option value='newest'>{t('sortNewest')}</option>
+						<option value='updated'>{t('sortUpdated')}</option>
+						<option value='name'>{t('sortName')}</option>
+						<option value='manual'>{t('sortManual')}</option>
+						<option value='frequent'>{t('sortFrequent')}</option>
 					</select>
 					<button type='button' className={`btn${selecting ? ' btn--primary' : ''}`} onClick={() => (selecting ? clearSelection() : setSelecting(true))}>
-						<ListChecks size={16} /> {selecting ? '取消多选' : '多选'}
+						<ListChecks size={16} /> {selecting ? t('cancelMultiSelect') : t('multiSelect')}
 					</button>
 					<button type='button' className='btn btn--primary' onClick={() => openAdd()}>
-						<Plus size={16} /> 添加文件
+						<Plus size={16} /> {t('addFile')}
 					</button>
 				</div>
 			</div>
 
 			{!vault.files.length ? (
 				<EmptyState
-					title='还没有文件'
-					hint='添加第一个文件链接，按类型自动分流「打开」或「站内预览」。'
-					action={{ label: '添加文件', onClick: () => openAdd() }}
+					title={t('noFilesTitle')}
+					hint={t('noFilesHint')}
+					action={{ label: t('addFile'), onClick: () => openAdd() }}
 				/>
 			) : !shown.length ? (
 				<EmptyState
-					title='没有匹配的内容'
-					hint='试试清除筛选，或添加一个文件。'
-					action={{ label: '清除筛选', onClick: () => { setCategory(''); setTag(''); } }}
+					title={t('noMatchTitle')}
+					hint={t('noMatchHint')}
+					action={{ label: t('clearFilter'), onClick: () => { setCategory(''); setTag(''); } }}
 				/>
 			) : (
 				<>
-					<div className='file-list'>
-						{visible.map((f) => (
-							<FileCard
-								key={f.id}
-								item={f}
-								onEdit={(id) => setForm({ mode: 'edit', id })}
-								onPreview={openPreview}
-								selecting={selecting}
-								selected={selected.has(f.id)}
-								onToggleSelect={() => toggleSelect(f.id)}
-								draggable={canDrag}
-								dragging={dragId === f.id}
-								dragOver={dragOverId === f.id}
-								onDragStart={() => setDragId(f.id)}
-								onDragOver={(e) => {
-									if (canDrag) {
-										e.preventDefault();
-										setDragOverId(f.id);
-									}
-								}}
-								onDrop={() => handleDrop(f.id)}
-								onDragEnd={() => {
-									setDragId(null);
-									setDragOverId(null);
-								}}
-							/>
-						))}
-					</div>
-					{enabled && <div ref={sentinelRef} className='list-sentinel' aria-hidden='true' />}
+					{view === 'timeline' ? (
+						<div className='timeline'>
+							{timelineGroups.map((g) => (
+								<section key={g.bucket} className='timeline-group'>
+									<h3 className='timeline-title'>{g.label}</h3>
+									<div className='file-list'>{g.items.map((f) => renderCard(f))}</div>
+								</section>
+							))}
+						</div>
+					) : (
+						<>
+							<div className='file-list'>{visible.map((f) => renderCard(f))}</div>
+							{enabled && <div ref={sentinelRef} className='list-sentinel' aria-hidden='true' />}
+						</>
+					)}
 				</>
 			)}
 
@@ -260,16 +308,16 @@ export function FilesPage() {
 				/>
 			)}
 			{vault.files.length > 0 && !selecting && (
-				<button type='button' className='fab' aria-label='添加文件' onClick={() => openAdd()}>
+				<button type='button' className='fab' aria-label={t('addFile')} onClick={() => openAdd()}>
 					<Plus size={24} />
 				</button>
 			)}
 			{confirmDelete && (
 				<ConfirmDialog
-					title='批量删除'
-					message={<>确定删除选中的 {selected.size} 个文件？删除后 3 秒内可撤销。</>}
+					title={t('batchDelete')}
+					message={t('confirmDeleteFiles', { n: selected.size })}
 					onClose={() => setConfirmDelete(false)}
-					actions={[{ label: '删除', variant: 'danger', onClick: batchDelete }]}
+					actions={[{ label: t('del'), variant: 'danger', onClick: batchDelete }]}
 				/>
 			)}
 		</section>

@@ -1,11 +1,14 @@
 import { useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type SyntheticEvent as ReactSyntheticEvent } from 'react';
-import { Check, Copy, ExternalLink, Heart, Link2, Pencil, QrCode, Trash2 } from 'lucide-react';
+import { Check, Copy, CopyPlus, ExternalLink, Heart, Link2, Pencil, QrCode, Trash2 } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
 import { inferFormat } from '../../services/metadata';
+import { dominantColorFromImg, shadeColor } from '../../services/colorExtract';
 import { copyText } from '../../utils/clipboard';
 import { imageHtml, imageMarkdown, imageMetaLine } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
+import { useColorCacheStore } from '../../store/colorCacheStore';
+import { useT } from '../../i18n';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ContextMenu } from '../common/ContextMenu';
 import { QrCodeModal } from '../common/QrCodeModal';
@@ -48,25 +51,30 @@ export function ImageCard({
 	const [confirming, setConfirming] = useState(false);
 	const [showQr, setShowQr] = useState(false);
 	const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+	const { t } = useT();
 	const show = useToastStore((s) => s.show);
 	const deleteImage = useVaultStore((s) => s.deleteImage);
 	const toggleFavorite = useVaultStore((s) => s.toggleFavorite);
 	const fillImageMeta = useVaultStore((s) => s.fillImageMeta);
+	const duplicateImage = useVaultStore((s) => s.duplicateImage);
+	const color = useColorCacheStore((s) => s.colors[item.url]);
+	const setColor = useColorCacheStore((s) => s.set);
 	const meta = imageMetaLine(item);
+	const placeholderBg = color ? { background: `linear-gradient(135deg, ${color}, ${shadeColor(color)})` } : undefined;
 
 	async function copy() {
 		const ok = await copyText(item.url);
-		show(ok ? '已复制链接' : '复制失败，请手动复制');
+		show(ok ? t('copiedLink') : t('copyFailed'));
 	}
 
 	async function copyMd() {
 		const ok = await copyText(imageMarkdown(item));
-		show(ok ? '已复制 Markdown' : '复制失败，请手动复制');
+		show(ok ? t('copiedMarkdown') : t('copyFailed'));
 	}
 
 	async function copyHtml() {
 		const ok = await copyText(imageHtml(item));
-		show(ok ? '已复制 HTML' : '复制失败，请手动复制');
+		show(ok ? t('copiedHtml') : t('copyFailed'));
 	}
 
 	function openMenu(e: ReactMouseEvent) {
@@ -86,6 +94,11 @@ export function ImageCard({
 			if (fmt) patch.format = fmt;
 		}
 		if (patch.width != null || patch.height != null || patch.format) fillImageMeta(item.id, patch);
+		// 提取主色并缓存，供下次加载前的渐变占位（LQIP 近似）。
+		if (!color) {
+			const c = dominantColorFromImg(el);
+			if (c) setColor(item.url, c);
+		}
 	}
 
 	const imgEl = (
@@ -119,31 +132,31 @@ export function ImageCard({
 				)}
 				{failed ? (
 					<div className='card-fallback'>
-						<span>链接可能已失效</span>
+						<span>{t('linkBroken')}</span>
 						{!selecting && (
 							<button type='button' className='btn btn--ghost' onClick={() => setFailed(false)}>
-								重试
+								{t('retry')}
 							</button>
 						)}
 					</div>
 				) : selecting ? (
 					<>
 						{imgEl}
-						{!loaded && <div className='skeleton card-media-skeleton' aria-hidden />}
+						{!loaded && <div className={color ? 'card-media-ph' : 'skeleton card-media-skeleton'} aria-hidden style={placeholderBg} />}
 					</>
 				) : (
 					<>
-						<button type='button' className='card-media-open' aria-label='查看大图' onClick={onOpen}>
+						<button type='button' className='card-media-open' aria-label={t('openLarge')} onClick={onOpen}>
 							{imgEl}
 						</button>
-						{!loaded && <div className='skeleton card-media-skeleton' aria-hidden />}
+						{!loaded && <div className={color ? 'card-media-ph' : 'skeleton card-media-skeleton'} aria-hidden style={placeholderBg} />}
 					</>
 				)}
 				{!selecting && (
 					<button
 						type='button'
 						className={`fav${item.favorite ? ' on' : ''}`}
-						aria-label={item.favorite ? '取消收藏' : '收藏'}
+						aria-label={item.favorite ? t('unfavorite') : t('favorite')}
 						onClick={() => toggleFavorite(item.id)}
 					>
 						<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
@@ -156,13 +169,13 @@ export function ImageCard({
 				{!selecting && (
 					<div className='card-actions'>
 						<button type='button' onClick={copy}>
-							<Copy size={15} /> 复制
+							<Copy size={15} /> {t('copy')}
 						</button>
 						<button type='button' onClick={() => onEdit(item.id)}>
-							<Pencil size={15} /> 编辑
+							<Pencil size={15} /> {t('edit')}
 						</button>
 						<button type='button' className='danger' onClick={() => setConfirming(true)}>
-							<Trash2 size={15} /> 删除
+							<Trash2 size={15} /> {t('del')}
 						</button>
 					</div>
 				)}
@@ -174,13 +187,14 @@ export function ImageCard({
 					y={menu.y}
 					onClose={() => setMenu(null)}
 					items={[
-						{ label: '复制链接', icon: <Link2 size={15} />, onClick: () => void copy() },
-						{ label: '复制 Markdown', icon: <Copy size={15} />, onClick: () => void copyMd() },
-						{ label: '复制 HTML', icon: <Copy size={15} />, onClick: () => void copyHtml() },
-						{ label: '二维码', icon: <QrCode size={15} />, onClick: () => setShowQr(true) },
-						{ label: '在新窗口打开', icon: <ExternalLink size={15} />, onClick: () => window.open(item.url, '_blank', 'noopener,noreferrer') },
-						{ label: '编辑', icon: <Pencil size={15} />, onClick: () => onEdit(item.id) },
-						{ label: '删除', icon: <Trash2 size={15} />, danger: true, onClick: () => setConfirming(true) },
+						{ label: t('copyLink'), icon: <Link2 size={15} />, onClick: () => void copy() },
+						{ label: t('copyMarkdown'), icon: <Copy size={15} />, onClick: () => void copyMd() },
+						{ label: t('copyHtml'), icon: <Copy size={15} />, onClick: () => void copyHtml() },
+						{ label: t('qrcode'), icon: <QrCode size={15} />, onClick: () => setShowQr(true) },
+						{ label: t('openNewTab'), icon: <ExternalLink size={15} />, onClick: () => window.open(item.url, '_blank', 'noopener,noreferrer') },
+						{ label: t('edit'), icon: <Pencil size={15} />, onClick: () => onEdit(item.id) },
+						{ label: t('duplicateItem'), icon: <CopyPlus size={15} />, onClick: () => { duplicateImage(item.id); show(t('duplicatedItem')); } },
+						{ label: t('del'), icon: <Trash2 size={15} />, danger: true, onClick: () => setConfirming(true) },
 					]}
 				/>
 			)}
@@ -188,17 +202,17 @@ export function ImageCard({
 			{showQr && <QrCodeModal url={item.url} name={item.name} onClose={() => setShowQr(false)} />}
 			{confirming && (
 				<ConfirmDialog
-					title='删除图片'
-					message={<>确定删除「{item.name}」？删除后 3 秒内可撤销。</>}
+					title={t('deleteImage')}
+					message={t('confirmDeleteItem', { name: item.name })}
 					onClose={() => setConfirming(false)}
 					actions={[
 						{
-							label: '删除',
+							label: t('del'),
 							variant: 'danger',
 							onClick: () => {
 								setConfirming(false);
 								deleteImage(item.id);
-								show('已删除，点击撤销', { undo: true });
+								show(t('deletedUndo'), { undo: true });
 							},
 						},
 					]}

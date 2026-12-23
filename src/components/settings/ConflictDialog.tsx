@@ -3,6 +3,7 @@ import { useSyncStore } from '../../store/syncStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { summarizeVault } from '../../services/sync';
 import { diffHasChanges, diffVault } from '../../services/diff';
+import { useT } from '../../i18n';
 import { Modal } from '../common/Modal';
 
 interface Row {
@@ -13,7 +14,7 @@ interface Row {
 
 const MAX_ITEMS = 30;
 
-function renderItems(rows: Row[]) {
+function renderItems(rows: Row[], moreHidden: string) {
 	const shown = rows.slice(0, MAX_ITEMS);
 	const extra = rows.length - shown.length;
 	return (
@@ -31,7 +32,7 @@ function renderItems(rows: Row[]) {
 					</li>
 				))}
 			</ul>
-			{extra > 0 && <p className='conflict-diff-more'>… 另有 {extra} 条未展示</p>}
+			{extra > 0 && <p className='conflict-diff-more'>{moreHidden}</p>}
 		</>
 	);
 }
@@ -41,6 +42,7 @@ export function ConflictDialog() {
 	const resolveConflict = useSyncStore((s) => s.resolveConflict);
 	const dismissConflict = useSyncStore((s) => s.dismissConflict);
 	const localVault = useVaultStore((s) => s.vault);
+	const { t } = useT();
 
 	if (!conflict) return null;
 
@@ -59,40 +61,40 @@ export function ConflictDialog() {
 	];
 
 	return (
-		<Modal title='同步冲突' onClose={dismissConflict} wide>
+		<Modal title={t('syncConflict')} onClose={dismissConflict} wide>
 			<div className='confirm-body'>
-				<p>云端与本机数据都发生了变化，请先查看差异再决定保留哪一方：</p>
+				<p>{t('conflictHint')}</p>
 				<div className='conflict-summary'>
 					<div>
-						<strong>本机</strong>
+						<strong>{t('localSide')}</strong>
 						<span>{summarizeVault(localVault)}</span>
 					</div>
 					<div>
-						<strong>云端</strong>
+						<strong>{t('remoteSide')}</strong>
 						<span>{summarizeVault(conflict.remote)}</span>
 					</div>
 				</div>
 
 				{!diffHasChanges(diff) ? (
-					<p className='conflict-diff-none'>两侧内容一致，仅元数据时间不同。</p>
+					<p className='conflict-diff-none'>{t('conflictNone')}</p>
 				) : (
 					<div className='conflict-diff'>
 						{localOnly.length > 0 && (
 							<section>
-								<h4>仅本机有 · {localOnly.length}</h4>
-								{renderItems(localOnly)}
+								<h4>{t('localOnly', { n: localOnly.length })}</h4>
+								{renderItems(localOnly, t('moreHidden', { n: localOnly.length - MAX_ITEMS }))}
 							</section>
 						)}
 						{remoteOnly.length > 0 && (
 							<section>
-								<h4>仅云端有 · {remoteOnly.length}</h4>
-								{renderItems(remoteOnly)}
+								<h4>{t('remoteOnly', { n: remoteOnly.length })}</h4>
+								{renderItems(remoteOnly, t('moreHidden', { n: remoteOnly.length - MAX_ITEMS }))}
 							</section>
 						)}
 						{changed.length > 0 && (
 							<section>
-								<h4>两侧都有但内容不同 · {changed.length}</h4>
-								{renderItems(changed)}
+								<h4>{t('bothChanged', { n: changed.length })}</h4>
+								{renderItems(changed, t('moreHidden', { n: changed.length - MAX_ITEMS }))}
 							</section>
 						)}
 					</div>
@@ -100,13 +102,13 @@ export function ConflictDialog() {
 			</div>
 			<footer className='confirm-actions'>
 				<button type='button' className='btn btn--primary' onClick={() => void resolveConflict('local')}>
-					以本机为准覆盖云端
+					{t('keepLocal')}
 				</button>
 				<button type='button' className='btn btn--danger' onClick={() => void resolveConflict('remote')}>
-					以云端为准放弃本地
+					{t('keepRemote')}
 				</button>
 				<button type='button' className='btn btn--ghost' onClick={dismissConflict}>
-					取消
+					{t('cancel')}
 				</button>
 			</footer>
 		</Modal>

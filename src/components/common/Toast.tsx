@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
+import { useT } from '../../i18n';
 
 export function Toast() {
 	const current = useToastStore((s) => s.current);
 	const dismiss = useToastStore((s) => s.dismiss);
 	const undoDelete = useVaultStore((s) => s.undoDelete);
+	const { t } = useT();
 
 	useEffect(() => {
 		if (!current) return;
@@ -26,7 +28,7 @@ export function Toast() {
 						dismiss();
 					}}
 				>
-					撤销
+					{t('undo')}
 				</button>
 			)}
 		</div>

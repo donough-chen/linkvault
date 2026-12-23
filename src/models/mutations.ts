@@ -95,12 +95,12 @@ export function patchSettings(vault: Vault, patch: Partial<Vault['settings']>): 
 	return { ...vault, settings: { ...vault.settings, ...defined(patch) } };
 }
 
-export function addImageCategory(vault: Vault, name: string, color: string, now = new Date().toISOString(), id = newCategoryId()): { vault: Vault; category: ImageCategory } {
-	const category: ImageCategory = { id, name: name.trim(), color, order: nextOrder(vault.imageCategories) };
+export function addImageCategory(vault: Vault, name: string, color: string, icon?: string, now = new Date().toISOString(), id = newCategoryId()): { vault: Vault; category: ImageCategory } {
+	const category: ImageCategory = { id, name: name.trim(), color, icon, order: nextOrder(vault.imageCategories) };
 	return { vault: touch({ ...vault, imageCategories: [...vault.imageCategories, category] }, now), category };
 }
 
-export function patchImageCategory(vault: Vault, id: string, patch: { name?: string; color?: string }, now = new Date().toISOString()): Vault {
+export function patchImageCategory(vault: Vault, id: string, patch: { name?: string; color?: string; icon?: string }, now = new Date().toISOString()): Vault {
 	const clean = defined(patch);
 	return touch(
 		{
@@ -296,4 +296,36 @@ export function reorderFiles(vault: Vault, activeId: string, overId: string, now
 	const byId = new Map(vault.files.map((f) => [f.id, f]));
 	const files = sorted.map((f, idx) => ({ ...byId.get(f.id)!, order: idx }));
 	return touch({ ...vault, files }, now);
+}
+
+/** 复制图片条目：生成新 id、名称加「副本」后缀、置顶、时间戳刷新。 */
+export function duplicateImage(vault: Vault, id: string, now = new Date().toISOString(), newId = newImageId()): Vault {
+	const src = vault.images.find((i) => i.id === id);
+	if (!src) return vault;
+	const copy: ImageItem = {
+		...src,
+		id: newId,
+		name: `${src.name} 副本`,
+		favorite: false,
+		order: nextOrder(vault.images),
+		createdAt: now,
+		updatedAt: now,
+	};
+	return touch({ ...vault, images: [copy, ...vault.images] }, now);
+}
+
+/** 复制文件条目：生成新 id、名称加「副本」后缀、置顶、时间戳刷新。 */
+export function duplicateFile(vault: Vault, id: string, now = new Date().toISOString(), newId = newFileId()): Vault {
+	const src = vault.files.find((f) => f.id === id);
+	if (!src) return vault;
+	const copy: FileItem = {
+		...src,
+		id: newId,
+		name: `${src.name} 副本`,
+		favorite: false,
+		order: nextOrder(vault.files),
+		createdAt: now,
+		updatedAt: now,
+	};
+	return touch({ ...vault, files: [copy, ...vault.files] }, now);
 }

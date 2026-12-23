@@ -5,6 +5,7 @@ import { fetchText } from '../../services/fetchFile';
 import { copyText } from '../../utils/clipboard';
 import { formatBytes } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
+import { useT } from '../../i18n';
 import { Modal } from '../common/Modal';
 import { MarkdownViewer } from './renderers/MarkdownViewer';
 import { MarkdownToc } from './renderers/MarkdownToc';
@@ -38,6 +39,7 @@ interface PreviewModalProps {
 
 export function PreviewModal({ item, onClose }: PreviewModalProps) {
 	const show = useToastStore((s) => s.show);
+	const { t } = useT();
 	const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 	const [content, setContent] = useState('');
 	const [errorMsg, setErrorMsg] = useState('');
@@ -89,40 +91,40 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 
 	async function copySource() {
 		const ok = await copyText(content);
-		show(ok ? '已复制原文' : '复制失败');
+		show(ok ? t('copiedSource') : t('copyFailedShort'));
 	}
 
 	async function copyRendered() {
 		const text = category === 'md' ? (mdRef.current?.textContent ?? '') : renderedText;
 		const ok = await copyText(text);
-		show(ok ? '已复制渲染内容' : '复制失败');
+		show(ok ? t('copiedRendered') : t('copyFailedShort'));
 	}
 
 	async function copyMinified() {
 		const ok = await copyText(minifiedJson);
-		show(ok ? '已复制压缩 JSON' : '复制失败');
+		show(ok ? t('copiedMinified') : t('copyFailedShort'));
 	}
 
 	async function copyLink() {
 		const ok = await copyText(item.url);
-		show(ok ? '已复制链接' : '复制失败');
+		show(ok ? t('copiedLink') : t('copyFailedShort'));
 	}
 
 	function renderBody() {
-		if (status === 'loading') return <div className='skeleton skeleton--block' aria-label='加载中' />;
+		if (status === 'loading') return <div className='skeleton skeleton--block' aria-label={t('loading')} />;
 		if (status === 'error')
 			return (
 				<div className='preview-error'>
-					<p>无法在站内读取该文件内容（{errorMsg}）。源站可能未允许跨域访问。</p>
+					<p>{t('previewFailed', { msg: errorMsg })}</p>
 					<div className='preview-error-actions'>
 						<a className='btn btn--primary' href={item.url} target='_blank' rel='noopener noreferrer'>
-							<ExternalLink size={15} /> 新窗口打开
+							<ExternalLink size={15} /> {t('openNewTab')}
 						</a>
 						<button type='button' className='btn' onClick={copyLink}>
-							<Link2 size={15} /> 复制链接
+							<Link2 size={15} /> {t('copyLink')}
 						</button>
 						<button type='button' className='btn' onClick={() => void load()}>
-							<RotateCw size={15} /> 重试
+							<RotateCw size={15} /> {t('retry')}
 						</button>
 					</div>
 				</div>
@@ -149,22 +151,22 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 					<div className='json-wrap'>
 						{json?.error && (
 							<p className='form-warn' role='alert'>
-								{json.error}
+								{t('jsonInvalid')}
 							</p>
 						)}
 						<div className='json-toolbar'>
 							<button type='button' className={`btn btn--sm${jsonMode === 'tree' ? ' btn--primary' : ''}`} onClick={() => setJsonMode('tree')}>
-								折叠
+								{t('fold')}
 							</button>
 							<button type='button' className={`btn btn--sm${jsonMode === 'pretty' ? ' btn--primary' : ''}`} onClick={() => setJsonMode('pretty')}>
-								美化
+								{t('pretty')}
 							</button>
 							<button type='button' className={`btn btn--sm${jsonMode === 'min' ? ' btn--primary' : ''}`} onClick={() => setJsonMode('min')}>
-								压缩
+								{t('min')}
 							</button>
 							{jsonParsed.value !== undefined && (
 								<button type='button' className='btn btn--sm' onClick={copyMinified}>
-									复制压缩
+									{t('copyMin')}
 								</button>
 							)}
 						</div>
@@ -201,31 +203,31 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 						{item.url}
 					</span>
 					<span className='preview-state'>
-						{status === 'ready' ? (isMedia ? '可直接播放' : `已加载 · ${formatBytes(new Blob([content]).size)}`) : status === 'loading' ? '加载中…' : '加载失败'}
+						{status === 'ready' ? (isMedia ? t('playable') : t('loadedBytes', { size: formatBytes(new Blob([content]).size) })) : status === 'loading' ? t('loading') : t('loadFailedLabel')}
 					</span>
 				</div>
 				<div className='preview-body'>{renderBody()}</div>
 				<footer className='preview-actions'>
 					{status === 'ready' && category === 'md' && (
 						<button type='button' className='btn' onClick={() => setView((v) => (v === 'render' ? 'source' : 'render'))}>
-							{view === 'render' ? '查看源码' : '查看渲染'}
+							{view === 'render' ? t('viewSource') : t('viewRendered')}
 						</button>
 					)}
 					{hasText && (
 						<>
 							<button type='button' className='btn' onClick={copyRendered}>
-								<Copy size={15} /> 复制渲染内容
+								<Copy size={15} /> {t('copyRenderedContent')}
 							</button>
 							<button type='button' className='btn' onClick={copySource}>
-								<Copy size={15} /> 复制原文
+								<Copy size={15} /> {t('copySource')}
 							</button>
 						</>
 					)}
 					<a className='btn' href={item.url} target='_blank' rel='noopener noreferrer'>
-						<ExternalLink size={15} /> 新窗口打开
+						<ExternalLink size={15} /> {t('openNewTab')}
 					</a>
 					<button type='button' className='btn' onClick={copyLink}>
-						<Link2 size={15} /> 复制链接
+						<Link2 size={15} /> {t('copyLink')}
 					</button>
 				</footer>
 			</div>

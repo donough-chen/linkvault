@@ -6,7 +6,7 @@ export const ONBOARDED_KEY = 'linkvault:onboarded:v1';
 
 type Disk = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const configSchema = z.object({
+export const configSchema = z.object({
 	token: z.string().min(1),
 	gistId: z.string().min(1),
 	autoSync: z.boolean().default(false),
@@ -14,8 +14,8 @@ const configSchema = z.object({
 
 export type ConnectionConfig = z.infer<typeof configSchema>;
 
-export function readConfig(disk: Disk): ConnectionConfig | null {
-	const raw = disk.getItem(CONFIG_KEY);
+export function readConfig(disk: Disk, key: string = CONFIG_KEY): ConnectionConfig | null {
+	const raw = disk.getItem(key);
 	if (!raw) return null;
 	try {
 		return configSchema.parse(JSON.parse(raw));
@@ -24,12 +24,12 @@ export function readConfig(disk: Disk): ConnectionConfig | null {
 	}
 }
 
-export function saveConfig(disk: Disk, config: ConnectionConfig): void {
-	disk.setItem(CONFIG_KEY, JSON.stringify(config));
+export function saveConfig(disk: Disk, config: ConnectionConfig, key: string = CONFIG_KEY): void {
+	disk.setItem(key, JSON.stringify(config));
 }
 
-export function clearConfig(disk: Disk): void {
-	disk.removeItem(CONFIG_KEY);
+export function clearConfig(disk: Disk, key: string = CONFIG_KEY): void {
+	disk.removeItem(key);
 }
 
 const snapshotSchema = z.object({
@@ -40,8 +40,8 @@ const snapshotSchema = z.object({
 
 export type Snapshot = z.infer<typeof snapshotSchema>;
 
-export function readSnapshot(disk: Disk): Snapshot | null {
-	const raw = disk.getItem(SNAPSHOT_KEY);
+export function readSnapshot(disk: Disk, key: string = SNAPSHOT_KEY): Snapshot | null {
+	const raw = disk.getItem(key);
 	if (!raw) return null;
 	try {
 		return snapshotSchema.parse(JSON.parse(raw));
@@ -50,8 +50,8 @@ export function readSnapshot(disk: Disk): Snapshot | null {
 	}
 }
 
-export function saveSnapshot(disk: Disk, snapshot: Snapshot): void {
-	disk.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+export function saveSnapshot(disk: Disk, snapshot: Snapshot, key: string = SNAPSHOT_KEY): void {
+	disk.setItem(key, JSON.stringify(snapshot));
 }
 
 export function isOnboarded(disk: Disk): boolean {

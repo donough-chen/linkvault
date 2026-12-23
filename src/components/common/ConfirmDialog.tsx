@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useT } from '../../i18n';
 import { Modal } from './Modal';
 
 export interface ConfirmAction {
@@ -15,6 +16,7 @@ interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({ title, message, actions, onClose }: ConfirmDialogProps) {
+	const { t } = useT();
 	return (
 		<Modal title={title} onClose={onClose}>
 			<div className='confirm-body'>{message}</div>
@@ -25,7 +27,7 @@ export function ConfirmDialog({ title, message, actions, onClose }: ConfirmDialo
 					</button>
 				))}
 				<button type='button' className='btn btn--ghost' onClick={onClose}>
-					取消
+					{t('cancel')}
 				</button>
 			</footer>
 		</Modal>

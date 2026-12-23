@@ -4,6 +4,7 @@ import { defaultOpenMode, extractFileName, inferFileCategory, inferFormat } from
 import { toRawGithubUrl } from '../../utils/github';
 import { selectDuplicateFileUrl, useVaultStore } from '../../store/vaultStore';
 import { useToastStore } from '../../store/toastStore';
+import { useT } from '../../i18n';
 import { Modal } from '../common/Modal';
 
 interface FileFormProps {
@@ -23,6 +24,7 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 	const addFile = useVaultStore((s) => s.addFile);
 	const updateFile = useVaultStore((s) => s.updateFile);
 	const show = useToastStore((s) => s.show);
+	const { t } = useT();
 
 	const [url, setUrl] = useState(item?.url ?? initialUrl ?? '');
 	const [name, setName] = useState(item?.name ?? '');
@@ -58,15 +60,15 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 	function save(force = false) {
 		const trimmed = url.trim();
 		if (!isHttpUrl(trimmed)) {
-			setError('请输入有效的 HTTP(S) 链接');
+			setError(t('invalidUrl'));
 			return;
 		}
 		if (!name.trim()) {
-			setError('请填写名称');
+			setError(t('nameRequired'));
 			return;
 		}
 		if (!category) {
-			setError('请选择分类');
+			setError(t('categoryRequired'));
 			return;
 		}
 
@@ -89,7 +91,7 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 
 		if (mode === 'add') addFile(input);
 		else if (item) updateFile(item.id, input);
-		show(mode === 'add' ? '已添加文件' : '已保存修改');
+		show(mode === 'add' ? t('fileAdded') : t('saved'));
 		onClose();
 	}
 
@@ -99,28 +101,28 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 	}
 
 	return (
-		<Modal title={mode === 'add' ? '添加文件' : '编辑文件'} onClose={onClose}>
+		<Modal title={mode === 'add' ? t('addFileTitle') : t('editFileTitle')} onClose={onClose}>
 			<form className='form' onSubmit={onSubmit}>
 				<label>
-					文件链接 <span className='req'>*</span>
+					{t('fileUrl')} <span className='req'>*</span>
 					<input type='url' value={url} placeholder='https://…' autoFocus onChange={(e) => setUrl(e.target.value)} />
 				</label>
 
 				{toRawGithubUrl(url.trim()) && (
 					<p className='form-warn'>
-						检测到 GitHub 网页链接，站内预览需使用 raw 链接。
+						{t('githubConvertHint')}
 						<button type='button' className='btn btn--ghost' onClick={() => setUrl(toRawGithubUrl(url.trim())!)}>
-							转换为 raw 链接
+							{t('convertRaw')}
 						</button>
 					</p>
 				)}
 
 				<label>
-					名称 <span className='req'>*</span>
+					{t('nameLabel')} <span className='req'>*</span>
 					<input
 						type='text'
 						value={name}
-						placeholder='文件名称'
+						placeholder={t('fileNamePlaceholder')}
 						onChange={(e) => {
 							nameTouched.current = true;
 							setName(e.target.value);
@@ -129,7 +131,7 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 				</label>
 
 				<label>
-					分类
+					{t('categoryLabel')}
 					<select
 						value={category}
 						onChange={(e) => {
@@ -139,7 +141,7 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 						}}
 					>
 						<option value='' disabled>
-							请选择分类
+							{t('categoryRequired')}
 						</option>
 						{vault.fileCategories.map((c) => (
 							<option key={c.id} value={c.id}>
@@ -150,7 +152,7 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 				</label>
 
 				<label>
-					打开方式
+					{t('openModeLabel')}
 					<select
 						value={openMode}
 						onChange={(e) => {
@@ -158,37 +160,37 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 							openModeTouched.current = true;
 						}}
 					>
-						<option value='preview'>站内弹窗预览</option>
-						<option value='external'>新窗口打开</option>
+						<option value='preview'>{t('previewInApp')}</option>
+						<option value='external'>{t('openModeExternal')}</option>
 					</select>
 				</label>
 
 				<label>
-					体积 (KB)
+					{t('sizeLabel')}
 					<input
 						type='number'
 						min='0'
 						value={size == null ? '' : +(size / 1024).toFixed(1)}
-						placeholder='可选'
+						placeholder={t('optional')}
 						onChange={(e) => setSize(e.target.value === '' ? null : Math.round(Number(e.target.value) * 1024))}
 					/>
 				</label>
 
 				<label>
-					标签（空格或逗号分隔）
-					<input type='text' value={tags} placeholder='如：工具 文档' onChange={(e) => setTags(e.target.value)} />
+					{t('tagsLabel')}
+					<input type='text' value={tags} placeholder={t('fileTagsPlaceholder')} onChange={(e) => setTags(e.target.value)} />
 				</label>
 
 				<label>
-					备注
-					<textarea rows={3} value={note} placeholder='补充说明…' onChange={(e) => setNote(e.target.value)} />
+					{t('noteLabel')}
+					<textarea rows={3} value={note} placeholder={t('notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
 				</label>
 
 				{duplicate && (
 					<p className='form-warn'>
-						已存在相同链接「{duplicate}」。
+						{t('duplicateExists', { name: duplicate })}
 						<button type='button' className='btn btn--ghost' onClick={() => save(true)}>
-							仍然添加
+							{t('addAnyway')}
 						</button>
 					</p>
 				)}
@@ -200,10 +202,10 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 
 				<footer className='confirm-actions'>
 					<button type='submit' className='btn btn--primary'>
-						{mode === 'add' ? '添加' : '保存'}
+						{mode === 'add' ? t('add') : t('save')}
 					</button>
 					<button type='button' className='btn btn--ghost' onClick={onClose}>
-						取消
+						{t('cancel')}
 					</button>
 				</footer>
 			</form>

@@ -27,6 +27,7 @@ const category = z
 			.string()
 			.regex(/^#[0-9a-f]{6}$/i)
 			.optional(),
+		icon: z.string().optional(),
 		order: count.optional(),
 	})
 	.passthrough();
@@ -89,6 +90,7 @@ export const vaultSchema = z
 				defaultImageCategory: text,
 				autoSync: z.boolean(),
 				theme: z.enum(['light', 'dark', 'auto']),
+				lang: z.enum(['zh', 'en']).optional(),
 			})
 			.passthrough(),
 		imageCategories: z.array(category),
@@ -153,6 +155,7 @@ export function emptyVault(): Vault {
 			defaultImageCategory: 'uncategorized',
 			autoSync: false,
 			theme: 'auto',
+			lang: 'zh',
 		},
 		imageCategories: [{ id: 'uncategorized', name: '未分类', color: '#B0B7C3', order: 0 }],
 		fileCategories: builtins.map(([id, name], order) => ({

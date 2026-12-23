@@ -5,6 +5,7 @@ import { copyText } from '../../utils/clipboard';
 import { imageHtml, imageMarkdown } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
+import { useT } from '../../i18n';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { QrCodeModal } from '../common/QrCodeModal';
 
@@ -22,6 +23,7 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 	const category = categoryOf(item.category);
 	const show = useToastStore((s) => s.show);
 	const deleteImage = useVaultStore((s) => s.deleteImage);
+	const { t } = useT();
 
 	const [scale, setScale] = useState(1);
 	const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -58,23 +60,23 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 
 	async function copyLink() {
 		const ok = await copyText(item.url);
-		show(ok ? '已复制链接' : '复制失败，请手动复制');
+		show(ok ? t('copiedLink') : t('copyFailed'));
 	}
 
 	async function copyMd() {
 		const ok = await copyText(imageMarkdown(item));
-		show(ok ? '已复制 Markdown' : '复制失败，请手动复制');
+		show(ok ? t('copiedMarkdown') : t('copyFailed'));
 	}
 
 	async function copyHtml() {
 		const ok = await copyText(imageHtml(item));
-		show(ok ? '已复制 HTML' : '复制失败，请手动复制');
+		show(ok ? t('copiedHtml') : t('copyFailed'));
 	}
 
 	function remove() {
 		setConfirming(false);
 		deleteImage(item.id);
-		show('已删除，点击撤销', { undo: true });
+		show(t('deletedUndo'), { undo: true });
 		const nextLen = items.length - 1;
 		if (nextLen === 0) onClose();
 		else onNavigate(Math.min(index, nextLen - 1));
@@ -114,17 +116,17 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 
 	return (
 		<div className='lightbox' role='dialog' aria-modal='true' aria-label={item.name} onClick={onClose}>
-			<button type='button' className='lightbox-close' aria-label='关闭' onClick={onClose}>
+			<button type='button' className='lightbox-close' aria-label={t('close')} onClick={onClose}>
 				<X size={22} />
 			</button>
 
 			{index > 0 && (
-				<button type='button' className='lightbox-nav lightbox-nav--prev' aria-label='上一张' onClick={() => onNavigate(index - 1)}>
+				<button type='button' className='lightbox-nav lightbox-nav--prev' aria-label={t('prev')} onClick={() => onNavigate(index - 1)}>
 					<ChevronLeft size={26} />
 				</button>
 			)}
 			{index < items.length - 1 && (
-				<button type='button' className='lightbox-nav lightbox-nav--next' aria-label='下一张' onClick={() => onNavigate(index + 1)}>
+				<button type='button' className='lightbox-nav lightbox-nav--next' aria-label={t('next')} onClick={() => onNavigate(index + 1)}>
 					<ChevronRight size={26} />
 				</button>
 			)}
@@ -156,19 +158,19 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 				</p>
 				<dl className='lightbox-meta'>
 					<div>
-						<dt>分类</dt>
-						<dd>{category?.name ?? '未分类'}</dd>
+						<dt>{t('categoryLabel')}</dt>
+						<dd>{category?.name ?? t('uncategorized')}</dd>
 					</div>
 					<div>
-						<dt>格式</dt>
+						<dt>{t('formatLabel')}</dt>
 						<dd>{item.format?.toUpperCase() ?? '—'}</dd>
 					</div>
 					<div>
-						<dt>尺寸</dt>
+						<dt>{t('dimensions')}</dt>
 						<dd>{item.width != null && item.height != null ? `${item.width}×${item.height}` : '—'}</dd>
 					</div>
 					<div>
-						<dt>更新时间</dt>
+						<dt>{t('updatedAtLabel')}</dt>
 						<dd>{new Date(item.updatedAt).toLocaleString()}</dd>
 					</div>
 				</dl>
@@ -184,10 +186,10 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 				{item.note && <p className='lightbox-note'>{item.note}</p>}
 				<div className='lightbox-actions'>
 					<button type='button' className='btn' onClick={copyLink}>
-						<Link2 size={15} /> 复制链接
+						<Link2 size={15} /> {t('copyLink')}
 					</button>
 					<button type='button' className='btn' onClick={() => setShowQr(true)}>
-						<QrCode size={15} /> 二维码
+						<QrCode size={15} /> {t('qrcode')}
 					</button>
 					<button type='button' className='btn' onClick={copyMd}>
 						<Copy size={15} /> Markdown
@@ -196,28 +198,28 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 						<Copy size={15} /> HTML
 					</button>
 					<a className='btn' href={item.url} target='_blank' rel='noopener noreferrer'>
-						<ExternalLink size={15} /> 打开原图
+						<ExternalLink size={15} /> {t('openOriginal')}
 					</a>
 					<button type='button' className='btn' onClick={() => onEdit(item.id)}>
-						<Pencil size={15} /> 编辑
+						<Pencil size={15} /> {t('edit')}
 					</button>
 					<button type='button' className='btn btn--danger' onClick={() => setConfirming(true)}>
-						<Trash2 size={15} /> 删除
+						<Trash2 size={15} /> {t('del')}
 					</button>
 				</div>
 			</aside>
 
 			<div className='lightbox-counter'>
-				第 {index + 1} / {items.length} 张
+				{t('lightboxCounter', { index: index + 1, total: items.length })}
 			</div>
 
 			{showQr && <QrCodeModal url={item.url} name={item.name} onClose={() => setShowQr(false)} />}
 			{confirming && (
 				<ConfirmDialog
-					title='删除图片'
-					message={<>确定删除「{item.name}」？删除后 3 秒内可撤销。</>}
+					title={t('deleteImage')}
+					message={t('confirmDeleteItem', { name: item.name })}
 					onClose={() => setConfirming(false)}
-					actions={[{ label: '删除', variant: 'danger', onClick: remove }]}
+					actions={[{ label: t('del'), variant: 'danger', onClick: remove }]}
 				/>
 			)}
 		</div>

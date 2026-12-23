@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { useSyncStore } from '../../store/syncStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { useUiStore } from '../../store/uiStore';
+import { useT } from '../../i18n';
 import { relativeTime } from '../../utils/format';
 
 export function SyncIndicator() {
@@ -9,35 +10,36 @@ export function SyncIndicator() {
 	const lastSyncAt = useSyncStore((s) => s.lastSyncAt);
 	const dirty = useVaultStore((s) => s.dirty);
 	const openSettings = useUiStore((s) => s.openSettings);
+	const { t } = useT();
 
 	let cls = 'sync sync--off';
-	let label = '未连接 Gist';
-	let title = '点击配置同步';
+	let label = t('syncOff');
+	let title = t('syncOffTitle');
 
 	if (status === 'unconfigured') {
 		cls = 'sync sync--off';
-		label = '未连接 Gist';
-		title = '点击配置同步';
+		label = t('syncOff');
+		title = t('syncOffTitle');
 	} else if (status === 'syncing') {
 		cls = 'sync sync--syncing';
-		label = '正在同步…';
-		title = '正在同步';
+		label = t('syncSyncing');
+		title = t('syncSyncingTitle');
 	} else if (status === 'error') {
 		cls = 'sync sync--error';
-		label = '同步失败';
-		title = '点击查看原因';
+		label = t('syncError');
+		title = t('syncErrorTitle');
 	} else if (dirty) {
 		cls = 'sync sync--dirty';
-		label = '有未同步修改';
-		title = '点击同步';
+		label = t('syncDirty');
+		title = t('syncDirtyTitle');
 	} else if (status === 'synced') {
 		cls = 'sync sync--synced';
-		label = `已同步${lastSyncAt ? ` · ${relativeTime(lastSyncAt)}` : ''}`;
-		title = '已同步';
+		label = `${t('syncSynced')}${lastSyncAt ? ` · ${relativeTime(lastSyncAt)}` : ''}`;
+		title = t('syncSynced');
 	} else if (status === 'idle') {
 		cls = 'sync sync--idle';
-		label = '已连接 · 待同步';
-		title = '点击同步';
+		label = t('syncIdle');
+		title = t('syncDirtyTitle');
 	}
 
 	return (

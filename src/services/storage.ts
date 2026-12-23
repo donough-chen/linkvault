@@ -11,15 +11,15 @@ const envelope = z.object({
 export type Draft = z.infer<typeof envelope>
 type Disk = Pick<Storage, 'getItem' | 'setItem'>
 
-export function readDraft(disk: Disk): Draft {
-  const raw = disk.getItem(DRAFT_KEY)
+export function readDraft(disk: Disk, key: string = DRAFT_KEY): Draft {
+  const raw = disk.getItem(key)
   if (raw === null) return { vault: emptyVault(), dirty: false }
   return envelope.parse(JSON.parse(raw))
 }
 
-export function saveLocal(disk: Disk, next: Vault): Draft {
+export function saveLocal(disk: Disk, next: Vault, key: string = DRAFT_KEY): Draft {
   const draft = envelope.parse({ vault: next, dirty: true })
-  disk.setItem(DRAFT_KEY, JSON.stringify(draft))
+  disk.setItem(key, JSON.stringify(draft))
   return draft
 }
 

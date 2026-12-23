@@ -6,6 +6,7 @@ import { parseVault } from '../../models/vault';
 import { useSyncStore } from '../../store/syncStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { useToastStore } from '../../store/toastStore';
+import { useT } from '../../i18n';
 import { Modal } from '../common/Modal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
@@ -15,6 +16,7 @@ export function GistHistory({ onClose }: { onClose: () => void }) {
 	const config = useSyncStore((s) => s.config);
 	const importVault = useVaultStore((s) => s.importVault);
 	const show = useToastStore((s) => s.show);
+	const { t } = useT();
 
 	const [commits, setCommits] = useState<GistCommit[]>([]);
 	const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -31,7 +33,7 @@ export function GistHistory({ onClose }: { onClose: () => void }) {
 			setCommits(list);
 			setStatus('ready');
 		} catch (e) {
-			setError(e instanceof Error ? e.message : '获取历史版本失败');
+			setError(e instanceof Error ? e.message : t('getHistoryFailed'));
 			setStatus('error');
 		}
 	}
@@ -47,12 +49,12 @@ export function GistHistory({ onClose }: { onClose: () => void }) {
 		try {
 			const gist = await getGistRevision(config.token, config.gistId, commit.version);
 			const raw = extractVaultContent(gist);
-			if (raw === null) throw new Error('该版本内容缺失或超过大小限制');
+			if (raw === null) throw new Error(t('versionMissing'));
 			const vault = parseVault(raw);
 			importVault(vault);
-			show('已恢复到该历史版本，点击「立即同步」推送到云端');
+			show(t('restored'));
 		} catch (e) {
-			show(e instanceof Error ? `恢复失败：${e.message}` : '恢复失败');
+			show(e instanceof Error ? `${t('restoreFailed')}：${e.message}` : t('restoreFailed'));
 		} finally {
 			setBusy(false);
 			setTarget(null);
@@ -62,54 +64,54 @@ export function GistHistory({ onClose }: { onClose: () => void }) {
 	const shown = commits.slice(0, MAX_SHOWN);
 
 	return (
-		<Modal title='Gist 历史版本' onClose={onClose} wide>
+		<Modal title={t('gistHistory')} onClose={onClose} wide>
 			<div className='history'>
-				<p className='history-hint'>选择一个历史版本恢复到本机。恢复后本地会标记为待同步，需点击「立即同步」推送到云端。</p>
+				<p className='history-hint'>{t('historyHint')}</p>
 
 				{status === 'loading' ? (
-					<div className='skeleton skeleton--block' aria-label='加载中' />
+					<div className='skeleton skeleton--block' aria-label={t('loading')} />
 				) : status === 'error' ? (
 					<div className='preview-error'>
 						<p>{error}</p>
 						<button type='button' className='btn' onClick={() => void load()}>
-							<RotateCw size={15} /> 重试
+							<RotateCw size={15} /> {t('retry')}
 						</button>
 					</div>
 				) : !commits.length ? (
-					<p className='history-empty'>暂无历史版本。</p>
+					<p className='history-empty'>{t('noHistory')}</p>
 				) : (
 					<>
 						<ul className='history-list'>
 							{shown.map((c, i) => (
 								<li key={c.version} className='history-item'>
-									<span className='history-index'>{i === 0 ? '最新' : `#${i + 1}`}</span>
+									<span className='history-index'>{i === 0 ? t('latest') : `#${i + 1}`}</span>
 									<div className='history-info'>
 										<strong>{new Date(c.committed_at).toLocaleString()}</strong>
 										<code title={c.version}>{c.version.slice(0, 12)}</code>
 									</div>
 									<button type='button' className='btn btn--sm' onClick={() => setTarget(c)} disabled={busy}>
-										<History size={14} /> 恢复
+										<History size={14} /> {t('restore')}
 									</button>
 								</li>
 							))}
 						</ul>
-						{commits.length > MAX_SHOWN && <p className='history-more'>… 仅显示最近 {MAX_SHOWN} 条，共 {commits.length} 条</p>}
+						{commits.length > MAX_SHOWN && <p className='history-more'>{t('historyMore', { shown: MAX_SHOWN, total: commits.length })}</p>}
 					</>
 				)}
 			</div>
 
 			{target && (
 				<ConfirmDialog
-					title='恢复到历史版本'
+					title={t('restoreTitle')}
 					message={
 						<>
-							确定恢复到 <code>{new Date(target.committed_at).toLocaleString()}</code> 的版本？
+							{t('restoreConfirm', { time: new Date(target.committed_at).toLocaleString() })}
 							<br />
-							当前本机数据将被该版本覆盖。
+							{t('restoreOverwrite')}
 						</>
 					}
 					onClose={() => setTarget(null)}
-					actions={[{ label: '恢复', variant: 'primary', onClick: () => void doRestore(target) }]}
+					actions={[{ label: t('restore'), variant: 'primary', onClick: () => void doRestore(target) }]}
 				/>
 			)}
 		</Modal>

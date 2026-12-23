@@ -3,6 +3,7 @@ import type { ImageItem } from '../../models/vault';
 import { extractFileName, inferFormat, probeContentLength, probeImageSize } from '../../services/metadata';
 import { selectDuplicateUrl, useVaultStore } from '../../store/vaultStore';
 import { useToastStore } from '../../store/toastStore';
+import { useT } from '../../i18n';
 import { Modal } from '../common/Modal';
 
 interface ImageFormProps {
@@ -22,6 +23,7 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 	const addImage = useVaultStore((s) => s.addImage);
 	const updateImage = useVaultStore((s) => s.updateImage);
 	const show = useToastStore((s) => s.show);
+	const { t } = useT();
 
 	const [url, setUrl] = useState(item?.url ?? initialUrl ?? '');
 	const [name, setName] = useState(item?.name ?? '');
@@ -58,15 +60,15 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 	function save(force = false) {
 		const trimmed = url.trim();
 		if (!isImageUrl(trimmed)) {
-			setError('请输入有效的 HTTP(S) 图片链接，或 data:image 链接');
+			setError(t('invalidImageUrl'));
 			return;
 		}
 		if (!name.trim()) {
-			setError('请填写名称');
+			setError(t('nameRequired'));
 			return;
 		}
 		if (!category) {
-			setError('请选择分类');
+			setError(t('categoryRequired'));
 			return;
 		}
 
@@ -90,7 +92,7 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 
 		if (mode === 'add') addImage(input);
 		else if (item) updateImage(item.id, input);
-		show(mode === 'add' ? '已添加图片' : '已保存修改');
+		show(mode === 'add' ? t('imageAdded') : t('saved'));
 		onClose();
 	}
 
@@ -100,19 +102,19 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 	}
 
 	return (
-		<Modal title={mode === 'add' ? '添加图片' : '编辑图片'} onClose={onClose}>
+		<Modal title={mode === 'add' ? t('addImageTitle') : t('editImageTitle')} onClose={onClose}>
 			<form className='form' onSubmit={onSubmit}>
 				<label>
-					图片链接 <span className='req'>*</span>
+					{t('imageUrl')} <span className='req'>*</span>
 					<input type='url' value={url} placeholder='https://…' autoFocus onChange={(e) => setUrl(e.target.value)} />
 				</label>
 
 				<label>
-					名称 <span className='req'>*</span>
+					{t('nameLabel')} <span className='req'>*</span>
 					<input
 						type='text'
 						value={name}
-						placeholder='图片名称'
+						placeholder={t('imageNamePlaceholder')}
 						onChange={(e) => {
 							nameTouched.current = true;
 							setName(e.target.value);
@@ -121,7 +123,7 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 				</label>
 
 				<label>
-					分类
+					{t('categoryLabel')}
 					<select value={category} onChange={(e) => setCategory(e.target.value)}>
 						{vault.imageCategories.map((c) => (
 							<option key={c.id} value={c.id}>
@@ -133,53 +135,53 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 
 				<div className='form-row'>
 					<label>
-						宽度 (px)
+						{t('widthLabel')}
 						<input
 							type='number'
 							min='0'
 							value={width ?? ''}
-							placeholder='自动探测'
+							placeholder={t('autoProbe')}
 							onChange={(e) => setWidth(e.target.value === '' ? null : Number(e.target.value))}
 						/>
 					</label>
 					<label>
-						高度 (px)
+						{t('heightLabel')}
 						<input
 							type='number'
 							min='0'
 							value={height ?? ''}
-							placeholder='自动探测'
+							placeholder={t('autoProbe')}
 							onChange={(e) => setHeight(e.target.value === '' ? null : Number(e.target.value))}
 						/>
 					</label>
 				</div>
 
 				<label>
-					体积 (KB)
+					{t('sizeLabel')}
 					<input
 						type='number'
 						min='0'
 						value={size == null ? '' : +(size / 1024).toFixed(1)}
-						placeholder='自动获取'
+						placeholder={t('autoFetch')}
 						onChange={(e) => setSize(e.target.value === '' ? null : Math.round(Number(e.target.value) * 1024))}
 					/>
 				</label>
 
 				<label>
-					标签（空格或逗号分隔）
-					<input type='text' value={tags} placeholder='如：官网 首屏' onChange={(e) => setTags(e.target.value)} />
+					{t('tagsLabel')}
+					<input type='text' value={tags} placeholder={t('tagsPlaceholder')} onChange={(e) => setTags(e.target.value)} />
 				</label>
 
 				<label>
-					备注
-					<textarea rows={3} value={note} placeholder='补充说明…' onChange={(e) => setNote(e.target.value)} />
+					{t('noteLabel')}
+					<textarea rows={3} value={note} placeholder={t('notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
 				</label>
 
 				{duplicate && (
 					<p className='form-warn'>
-						已存在相同链接「{duplicate}」。
+						{t('duplicateExists', { name: duplicate })}
 						<button type='button' className='btn btn--ghost' onClick={() => save(true)}>
-							仍然添加
+							{t('addAnyway')}
 						</button>
 					</p>
 				)}
@@ -191,10 +193,10 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 
 				<footer className='confirm-actions'>
 					<button type='submit' className='btn btn--primary'>
-						{mode === 'add' ? '添加' : '保存'}
+						{mode === 'add' ? t('add') : t('save')}
 					</button>
 					<button type='button' className='btn btn--ghost' onClick={onClose}>
-						取消
+						{t('cancel')}
 					</button>
 				</footer>
 			</form>

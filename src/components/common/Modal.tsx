@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useT } from '../../i18n';
 
 interface ModalProps {
 	title: string;
@@ -10,6 +11,7 @@ interface ModalProps {
 }
 
 export function Modal({ title, onClose, children, wide }: ModalProps) {
+	const { t } = useT();
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === 'Escape') onClose();
@@ -24,7 +26,7 @@ export function Modal({ title, onClose, children, wide }: ModalProps) {
 			<div className={`modal${wide ? ' modal--wide' : ''}`} role='dialog' aria-modal='true' aria-label={title}>
 				<header className='modal-head'>
 					<h2>{title}</h2>
-					<button type='button' className='icon-btn' aria-label='关闭' onClick={onClose}>
+					<button type='button' className='icon-btn' aria-label={t('close')} onClick={onClose}>
 						<X size={18} />
 					</button>
 				</header>

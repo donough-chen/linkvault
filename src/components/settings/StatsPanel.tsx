@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
+import { useT } from '../../i18n';
 import { useVaultStore } from '../../store/vaultStore';
 import { computeStats } from '../../services/stats';
 import { formatBytes } from '../../utils/format';
 
 /** 数据统计：数量、收藏、总大小与分类分布。 */
 export function StatsPanel() {
+	const { t } = useT();
 	const vault = useVaultStore((s) => s.vault);
 	const stats = useMemo(() => computeStats(vault), [vault]);
 	const favoriteTotal = stats.favoriteImages + stats.favoriteFiles;
@@ -12,34 +14,34 @@ export function StatsPanel() {
 
 	return (
 		<section className='settings-section'>
-			<h3>数据统计</h3>
+			<h3>{t('dataStats')}</h3>
 			<div className='stats'>
 				<div className='stats-grid'>
 					<div className='stat'>
 						<b>{stats.images}</b>
-						<span>图片</span>
+						<span>{t('statImages')}</span>
 					</div>
 					<div className='stat'>
 						<b>{stats.files}</b>
-						<span>文件</span>
+						<span>{t('statFiles')}</span>
 					</div>
 					<div className='stat'>
 						<b>{favoriteTotal}</b>
-						<span>收藏</span>
+						<span>{t('statFavorites')}</span>
 					</div>
 					<div className='stat'>
 						<b>{formatBytes(stats.totalSize)}</b>
-						<span>总大小</span>
+						<span>{t('statTotalSize')}</span>
 					</div>
 				</div>
 
 				{stats.imageCategories.length > 0 && (
 					<div className='stats-block'>
-						<div className='stats-block-title'>图片分类分布</div>
+						<div className='stats-block-title'>{t('statImageCategories')}</div>
 						{stats.imageCategories.map((c) => (
 							<div key={c.id} className='stats-row'>
 								<span className='stats-row-name'>{c.name}</span>
-								<span className='stats-row-count'>{c.count} 张</span>
+								<span className='stats-row-count'>{c.count}</span>
 								<span className='stats-row-size'>{c.size ? formatBytes(c.size) : '—'}</span>
 							</div>
 						))}
@@ -48,18 +50,18 @@ export function StatsPanel() {
 
 				{stats.fileCategories.length > 0 && (
 					<div className='stats-block'>
-						<div className='stats-block-title'>文件分类分布</div>
+						<div className='stats-block-title'>{t('statFileCategories')}</div>
 						{stats.fileCategories.map((c) => (
 							<div key={c.id} className='stats-row'>
 								<span className='stats-row-name'>{c.name}</span>
-								<span className='stats-row-count'>{c.count} 个</span>
+								<span className='stats-row-count'>{c.count}</span>
 								<span className='stats-row-size'>{c.size ? formatBytes(c.size) : '—'}</span>
 							</div>
 						))}
 					</div>
 				)}
 
-				{missing > 0 && <p className='settings-hint'>{missing} 个条目缺少体积信息，总大小未计入它们。</p>}
+				{missing > 0 && <p className='settings-hint'>{missing} {t('statMissing')}</p>}
 			</div>
 		</section>
 	);

@@ -6,6 +6,8 @@ import { isOnboarded, markOnboarded } from './services/settings';
 import { useVaultStore } from './store/vaultStore';
 import { useToastStore } from './store/toastStore';
 import { useUiStore } from './store/uiStore';
+import { useShortcutsStore } from './store/shortcutsStore';
+import { useT } from './i18n';
 import { TopBar } from './components/layout/TopBar';
 import { Toast } from './components/common/Toast';
 import { ImagesPage } from './pages/ImagesPage';
@@ -33,6 +35,7 @@ export default function App() {
 	const duplicateCheckerOpen = useUiStore((s) => s.duplicateCheckerOpen);
 	const closeDuplicateChecker = useUiStore((s) => s.closeDuplicateChecker);
 	const picker = useRef<HTMLInputElement>(null);
+	const { t } = useT();
 
 	const [onboarding, setOnboarding] = useState(() => {
 		try {
@@ -59,10 +62,11 @@ export default function App() {
 		}
 	}, [vault.settings.theme]);
 
-	// 快捷键 G：在图片/文件页之间切换（输入状态下不响应）
+	// 快捷键（可自定义）：在图片/文件页之间切换（输入状态下不响应）
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key.toLowerCase() !== 'g' || e.metaKey || e.ctrlKey || e.altKey) return;
+			const key = useShortcutsStore.getState().config.switchTab.toLowerCase();
+			if (e.key.toLowerCase() !== key || e.metaKey || e.ctrlKey || e.altKey) return;
 			const el = e.target as HTMLElement | null;
 			if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
 			const to = window.location.hash.includes('/files') ? '/images' : '/files';
@@ -75,20 +79,20 @@ export default function App() {
 	async function importFile(file: File) {
 		try {
 			const next = parseVault(await file.text());
-			if (!window.confirm(`导入 ${next.images.length} 张图片和 ${next.files.length} 个文件？\n这会替换本机整个资源库，建议先导出备份。`)) return;
+			if (!window.confirm(t('importPrompt', { images: next.images.length, files: next.files.length }))) return;
 			importVault(next);
-			show('已导入');
+			show(t('imported'));
 		} catch (error) {
-			show(error instanceof Error ? `导入失败：${error.message}` : '导入失败，请检查文件');
+			show(error instanceof Error ? `${t('importFailed')}：${error.message}` : t('importFailedDetail'));
 		}
 	}
 
 	function exportData() {
 		try {
 			downloadJson(JSON.stringify(vault, null, 2), `linkvault-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.json`);
-			show('已导出备份');
+			show(t('exported'));
 		} catch {
-			show('导出失败');
+			show(t('exportFailed'));
 		}
 	}
 
@@ -113,9 +117,9 @@ export default function App() {
 			/>
 			{loadFailed && (
 				<div className='banner banner--warn' role='alert'>
-					本机数据无法解析，已保留原始内容且未覆盖。可先导出原始草稿再导入修复。
+					{t('loadFailedBanner')}
 					<button type='button' className='btn btn--ghost' onClick={exportRawDraft}>
-						导出原始草稿
+						{t('exportRawDraft')}
 					</button>
 				</div>
 			)}

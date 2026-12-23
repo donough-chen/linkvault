@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CheckSquare, Tag, Trash2, X } from 'lucide-react';
+import { useT } from '../../i18n';
 
 interface BatchBarProps {
 	count: number;
@@ -16,20 +17,21 @@ interface BatchBarProps {
 
 /** 批量操作浮条：底部固定，展示已选数量与批量动作。 */
 export function BatchBar({ count, total, allSelected, categories, onToggleAll, onClear, onMove, onAddTag, onFavorite, onDelete }: BatchBarProps) {
+	const { t } = useT();
 	const [tag, setTag] = useState('');
 
 	function submitTag() {
-		const t = tag.trim();
-		if (!t) return;
-		onAddTag(t);
+		const v = tag.trim();
+		if (!v) return;
+		onAddTag(v);
 		setTag('');
 	}
 
 	return (
-		<div className='batch-bar' role='toolbar' aria-label='批量操作'>
-			<span className='batch-count'>已选 {count} 项</span>
+		<div className='batch-bar' role='toolbar' aria-label={t('batchOps')}>
+			<span className='batch-count'>{t('selectedCount', { n: count })}</span>
 			<button type='button' className='btn' onClick={onToggleAll}>
-				<CheckSquare size={15} /> {allSelected ? '取消全选' : '全选'}
+				<CheckSquare size={15} /> {allSelected ? t('unselectAll') : t('selectAll')}
 			</button>
 			<select
 				value=''
@@ -37,10 +39,10 @@ export function BatchBar({ count, total, allSelected, categories, onToggleAll, o
 					const v = e.target.value;
 					if (v) onMove(v);
 				}}
-				aria-label='移动到分类'
+				aria-label={t('moveToCategory', { total })}
 			>
 				<option value=''>
-					移动到分类（{total}）…
+					{t('moveToCategory', { total })}…
 				</option>
 				{categories.map((c) => (
 					<option key={c.id} value={c.id}>
@@ -52,25 +54,25 @@ export function BatchBar({ count, total, allSelected, categories, onToggleAll, o
 				<input
 					type='text'
 					value={tag}
-					placeholder='添加标签'
-					aria-label='添加标签'
+					placeholder={t('addTag')}
+					aria-label={t('addTag')}
 					onChange={(e) => setTag(e.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === 'Enter') submitTag();
 					}}
 				/>
 				<button type='button' className='btn' onClick={submitTag}>
-					<Tag size={14} /> 添加
+					<Tag size={14} /> {t('add')}
 				</button>
 			</div>
 			<button type='button' className='btn' onClick={onFavorite}>
-				收藏
+				{t('favorite')}
 			</button>
 			<button type='button' className='btn btn--danger' onClick={onDelete}>
-				<Trash2 size={15} /> 删除
+				<Trash2 size={15} /> {t('del')}
 			</button>
 			<button type='button' className='btn btn--ghost' onClick={onClear}>
-				<X size={15} /> 取消
+				<X size={15} /> {t('cancel')}
 			</button>
 		</div>
 	);

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useSyncStore } from '../../store/syncStore';
 import { getGist } from '../../services/gist';
+import { useT } from '../../i18n';
 import { Modal } from '../common/Modal';
 
 export function OnboardingFlow({ onClose }: { onClose: () => void }) {
 	const createAndConnect = useSyncStore((s) => s.createAndConnect);
 	const connect = useSyncStore((s) => s.connect);
+	const { t } = useT();
 	const [step, setStep] = useState<'welcome' | 'config'>('welcome');
 	const [token, setToken] = useState('');
 	const [gistId, setGistId] = useState('');
@@ -14,7 +16,7 @@ export function OnboardingFlow({ onClose }: { onClose: () => void }) {
 
 	async function create() {
 		if (!token.trim()) {
-			setMsg('请输入 Token');
+			setMsg(t('tokenRequired'));
 			return;
 		}
 		setBusy(true);
@@ -23,18 +25,18 @@ export function OnboardingFlow({ onClose }: { onClose: () => void }) {
 			await createAndConnect(token.trim());
 			onClose();
 		} catch (e) {
-			setMsg(e instanceof Error ? e.message : '创建失败');
+			setMsg(e instanceof Error ? e.message : t('createFailed'));
 			setBusy(false);
 		}
 	}
 
 	async function bind() {
 		if (!token.trim()) {
-			setMsg('请输入 Token');
+			setMsg(t('tokenRequired'));
 			return;
 		}
 		if (!gistId.trim()) {
-			setMsg('请输入 Gist ID');
+			setMsg(t('gistIdRequired'));
 			return;
 		}
 		setBusy(true);
@@ -44,26 +46,24 @@ export function OnboardingFlow({ onClose }: { onClose: () => void }) {
 			connect(token.trim(), gistId.trim());
 			onClose();
 		} catch (e) {
-			setMsg(e instanceof Error ? e.message : '绑定失败');
+			setMsg(e instanceof Error ? e.message : t('bindFailed'));
 			setBusy(false);
 		}
 	}
 
 	if (step === 'welcome') {
 		return (
-			<Modal title='欢迎使用 LinkVault' onClose={onClose}>
+			<Modal title={t('welcomeTitle')} onClose={onClose}>
 				<div className='confirm-body onboarding'>
-					<p>LinkVault 是一个纯静态的链接收藏站，所有数据保存在你自己的 GitHub Gist，本机优先、离线可用。</p>
-					<p>
-						需要申请一个 GitHub Personal Access Token（仅需 <code>gist</code> 读写权限）。
-					</p>
+					<p>{t('welcomeDesc')}</p>
+					<p>{t('welcomeToken')}</p>
 				</div>
 				<footer className='confirm-actions'>
 					<button type='button' className='btn btn--primary' onClick={() => setStep('config')}>
-						配置同步
+						{t('configureSync')}
 					</button>
 					<button type='button' className='btn btn--ghost' onClick={onClose}>
-						跳过，先本地使用
+						{t('skipLocal')}
 					</button>
 				</footer>
 			</Modal>
@@ -71,18 +71,16 @@ export function OnboardingFlow({ onClose }: { onClose: () => void }) {
 	}
 
 	return (
-		<Modal title='配置同步' onClose={onClose}>
+		<Modal title={t('configureSync')} onClose={onClose}>
 			<div className='form'>
 				<label>
-					GitHub Token
+					{t('githubToken')}
 					<input type='password' value={token} placeholder='ghp_…' onChange={(e) => setToken(e.target.value)} />
 				</label>
-				<p className='settings-hint'>
-					Token 仅存本机浏览器，需要 <code>gist</code> 读写权限，公共电脑请勿保存。
-				</p>
+				<p className='settings-hint'>{t('tokenHint')}</p>
 				<label>
-					已有 Gist ID（可选）
-					<input type='text' value={gistId} placeholder='粘贴 Gist ID 以绑定，留空则新建' onChange={(e) => setGistId(e.target.value)} />
+					{t('existingGist')}
+					<input type='text' value={gistId} placeholder={t('gistIdBindPlaceholder')} onChange={(e) => setGistId(e.target.value)} />
 				</label>
 				{msg && (
 					<p className='form-warn' role='alert'>
@@ -91,10 +89,10 @@ export function OnboardingFlow({ onClose }: { onClose: () => void }) {
 				)}
 				<footer className='confirm-actions'>
 					<button type='button' className='btn btn--primary' onClick={() => void (gistId.trim() ? bind() : create())} disabled={busy}>
-						{gistId.trim() ? '绑定并开始' : '创建新 Gist 并开始'}
+						{gistId.trim() ? t('bindAndStart') : t('createAndStart')}
 					</button>
 					<button type='button' className='btn btn--ghost' onClick={onClose}>
-						跳过
+						{t('skip')}
 					</button>
 				</footer>
 			</div>

@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { duplicateCount, findDuplicates } from '../../services/duplicates';
 import { useVaultStore } from '../../store/vaultStore';
 import { useToastStore } from '../../store/toastStore';
+import { useT } from '../../i18n';
 import { Modal } from './Modal';
 
 export function DuplicateChecker({ onClose }: { onClose: () => void }) {
@@ -10,6 +11,7 @@ export function DuplicateChecker({ onClose }: { onClose: () => void }) {
 	const deleteImages = useVaultStore((s) => s.deleteImages);
 	const deleteFiles = useVaultStore((s) => s.deleteFiles);
 	const show = useToastStore((s) => s.show);
+	const { t } = useT();
 
 	const dup = useMemo(() => findDuplicates(vault), [vault]);
 	const total = duplicateCount(dup);
@@ -17,7 +19,7 @@ export function DuplicateChecker({ onClose }: { onClose: () => void }) {
 	function removeExtras(kind: 'image' | 'file', ids: string[]) {
 		if (kind === 'image') deleteImages(ids);
 		else deleteFiles(ids);
-		show('已删除多余项，点击撤销', { undo: true });
+		show(t('dupDeletedUndo'), { undo: true });
 	}
 
 	function renderGroup(kind: 'image' | 'file', url: string, items: Array<{ id: string; name: string }>, key: string) {
@@ -29,7 +31,7 @@ export function DuplicateChecker({ onClose }: { onClose: () => void }) {
 				<ul className='dup-items'>
 					{items.map((item, i) => (
 						<li key={item.id} className='dup-item'>
-							<span className={`dup-keep${i === 0 ? ' keep' : ''}`}>{i === 0 ? '保留' : '重复'}</span>
+							<span className={`dup-keep${i === 0 ? ' keep' : ''}`}>{i === 0 ? t('keep') : t('duplicate')}</span>
 							<span className='dup-name' title={item.name}>
 								{item.name}
 							</span>
@@ -37,23 +39,23 @@ export function DuplicateChecker({ onClose }: { onClose: () => void }) {
 					))}
 				</ul>
 				<button type='button' className='btn btn--sm' onClick={() => removeExtras(kind, items.slice(1).map((i) => i.id))}>
-					<Trash2 size={14} /> 删除多余项（保留 1 个）
+					<Trash2 size={14} /> {t('deleteExtras')}
 				</button>
 			</li>
 		);
 	}
 
 	return (
-		<Modal title='重复链接检测' onClose={onClose} wide>
+		<Modal title={t('duplicateCheckerTitle')} onClose={onClose} wide>
 			<div className='dup'>
 				{total === 0 ? (
-					<p className='dup-empty'>未发现重复链接。</p>
+					<p className='dup-empty'>{t('noDuplicates')}</p>
 				) : (
 					<>
-						<p className='dup-hint'>共 {total} 组重复链接，每组仅保留第一条，其余可一键删除。</p>
+						<p className='dup-hint'>{t('dupHint', { n: total })}</p>
 						{dup.images.length > 0 && (
 							<section>
-								<h3 className='dup-section'>图片 · {dup.images.length} 组</h3>
+								<h3 className='dup-section'>{t('dupSectionImage', { n: dup.images.length })}</h3>
 								<ul className='dup-list'>
 									{dup.images.map((g, i) => renderGroup('image', g.url, g.items, `img-${i}`))}
 								</ul>
@@ -61,7 +63,7 @@ export function DuplicateChecker({ onClose }: { onClose: () => void }) {
 						)}
 						{dup.files.length > 0 && (
 							<section>
-								<h3 className='dup-section'>文件 · {dup.files.length} 组</h3>
+								<h3 className='dup-section'>{t('dupSectionFile', { n: dup.files.length })}</h3>
 								<ul className='dup-list'>
 									{dup.files.map((g, i) => renderGroup('file', g.url, g.items, `file-${i}`))}
 								</ul>

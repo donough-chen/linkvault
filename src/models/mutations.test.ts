@@ -5,6 +5,8 @@ import {
 	addFileCategory,
 	addImage,
 	addImageCategory,
+	duplicateFile,
+	duplicateImage,
 	fillImageMeta,
 	patchFile,
 	patchImage,
@@ -217,5 +219,38 @@ describe('图片元信息回填', () => {
 		expect(next.images[0].width).toBe(800);
 		expect(next.images[0].height).toBeNull();
 		expect(next.images[1].width).toBeNull();
+	});
+});
+
+describe('条目复制', () => {
+	it('复制图片：新 id、名称加副本后缀、置顶、字段保留', () => {
+		const { vault } = addImage(emptyVault(), { name: 'Banner', url: 'https://a.com/b.png', category: 'uncategorized', size: 100, favorite: true }, '2026-01-01T00:00:00Z');
+		const id = vault.images[0].id;
+		const next = duplicateImage(vault, id, '2026-01-02T00:00:00Z');
+		expect(next.images).toHaveLength(2);
+		const copy = next.images[0];
+		expect(copy.id).not.toBe(id);
+		expect(copy.id).toMatch(/^img_/);
+		expect(copy.name).toBe('Banner 副本');
+		expect(copy.url).toBe('https://a.com/b.png');
+		expect(copy.size).toBe(100);
+		expect(copy.favorite).toBe(false);
+		expect(copy.createdAt).toBe('2026-01-02T00:00:00Z');
+		expect(next.meta.revision).toBe(vault.meta.revision + 1);
+	});
+
+	it('复制文件同理，openMode 保留', () => {
+		const { vault } = addFile(emptyVault(), { name: 'Note', url: 'https://a.com/n.md', category: 'md', openMode: 'preview' }, '2026-01-01T00:00:00Z');
+		const id = vault.files[0].id;
+		const next = duplicateFile(vault, id, '2026-01-02T00:00:00Z');
+		const copy = next.files[0];
+		expect(copy.id).toMatch(/^file_/);
+		expect(copy.name).toBe('Note 副本');
+		expect(copy.openMode).toBe('preview');
+	});
+
+	it('复制不存在的 id 不产生变更', () => {
+		const base = emptyVault();
+		expect(duplicateImage(base, 'img_nope')).toBe(base);
 	});
 });

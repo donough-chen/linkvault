@@ -1,13 +1,16 @@
 import { create } from 'zustand';
 import type { FileItem, ImageItem, Vault } from '../models/vault';
 import { emptyVault } from '../models/vault';
-import { DRAFT_KEY, readDraft, saveLocal } from '../services/storage';
+import { readDraft, saveLocal } from '../services/storage';
+import { DEFAULT_VAULT_ID, draftKey, readVaults } from '../services/vaults';
 import {
 	addFile as opAddFile,
 	addImage as opAddImage,
 	addImageCategory as opAddCategory,
 	addTagFiles as opAddTagFiles,
 	addTagImages as opAddTagImages,
+	duplicateFile as opDuplicateFile,
+	duplicateImage as opDuplicateImage,
 	fillImageMeta as opFillImageMeta,
 	moveFiles as opMoveFiles,
 	moveImages as opMoveImages,
@@ -30,20 +33,31 @@ import {
 	type ImageInput,
 } from '../models/mutations';
 
-type Disk = Pick<Storage, 'getItem' | 'setItem'>;
+type Disk = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function disk(): Disk | null {
 	return typeof localStorage === 'undefined' ? null : localStorage;
 }
 
-function loadInitial(): { vault: Vault; dirty: boolean; loadFailed: boolean } {
+function activeVaultIdFromDisk(): string {
 	const d = disk();
-	if (!d) return { vault: emptyVault(), dirty: false, loadFailed: false };
+	if (!d) return DEFAULT_VAULT_ID;
 	try {
-		const draft = readDraft(d);
-		return { vault: draft.vault, dirty: draft.dirty, loadFailed: false };
+		return readVaults(d).activeId ?? DEFAULT_VAULT_ID;
 	} catch {
-		return { vault: emptyVault(), dirty: false, loadFailed: true };
+		return DEFAULT_VAULT_ID;
+	}
+}
+
+function loadInitial(): { vault: Vault; dirty: boolean; loadFailed: boolean; activeVaultId: string } {
+	const d = disk();
+	const activeVaultId = activeVaultIdFromDisk();
+	if (!d) return { vault: emptyVault(), dirty: false, loadFailed: false, activeVaultId };
+	try {
+		const draft = readDraft(d, draftKey(activeVaultId));
+		return { vault: draft.vault, dirty: draft.dirty, loadFailed: false, activeVaultId };
+	} catch {
+		return { vault: emptyVault(), dirty: false, loadFailed: true, activeVaultId };
 	}
 }
 
@@ -57,10 +71,12 @@ interface VaultState {
 	dirty: boolean;
 	loadFailed: boolean;
 	lastDeleted: UndoEntry | null;
+	activeVaultId: string;
 
 	addImage(input: ImageInput): void;
 	updateImage(id: string, patch: Partial<ImageInput>): void;
 	fillImageMeta(id: string, patch: { width?: number; height?: number; format?: string }): void;
+	duplicateImage(id: string): void;
 	deleteImage(id: string): void;
 	toggleFavorite(id: string): void;
 	deleteImages(ids: string[]): void;
@@ -71,6 +87,7 @@ interface VaultState {
 
 	addFile(input: FileInput): void;
 	updateFile(id: string, patch: Partial<FileInput>): void;
+	duplicateFile(id: string): void;
 	deleteFile(id: string): void;
 	toggleFileFavorite(id: string): void;
 	deleteFiles(ids: string[]): void;
@@ -82,13 +99,14 @@ interface VaultState {
 	undoDelete(): void;
 	clearUndo(): void;
 
-	addCategory(name: string, color: string): void;
-	updateCategory(id: string, patch: { name?: string; color?: string }): void;
+	addCategory(name: string, color: string, icon?: string): void;
+	updateCategory(id: string, patch: { name?: string; color?: string; icon?: string }): void;
 	deleteCategory(id: string, strategy: CategoryDeleteStrategy, targetId?: string): void;
 
 	importVault(vault: Vault): void;
 	updateSettings(patch: Partial<Vault['settings']>): void;
 	markSynced(): void;
+	switchVault(id: string): void;
 }
 
 const initial = loadInitial();
@@ -96,7 +114,7 @@ const initial = loadInitial();
 export const useVaultStore = create<VaultState>((set, get) => {
 	function commit(vault: Vault): Pick<VaultState, 'vault' | 'dirty' | 'lastDeleted'> {
 		const d = disk();
-		if (d) saveLocal(d, vault);
+		if (d) saveLocal(d, vault, draftKey(get().activeVaultId));
 		return { vault, dirty: true, lastDeleted: null };
 	}
 
@@ -105,6 +123,7 @@ export const useVaultStore = create<VaultState>((set, get) => {
 		dirty: initial.dirty,
 		loadFailed: initial.loadFailed,
 		lastDeleted: null,
+		activeVaultId: initial.activeVaultId,
 
 		addImage: (input) => {
 			const { vault } = opAddImage(get().vault, input);
@@ -117,6 +136,10 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		fillImageMeta: (id, patch) => {
 			set(commit(opFillImageMeta(get().vault, id, patch)));
+		},
+
+		duplicateImage: (id) => {
+			set(commit(opDuplicateImage(get().vault, id)));
 		},
 
 		deleteImage: (id) => {
@@ -148,6 +171,10 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		updateFile: (id, patch) => {
 			set(commit(opPatchFile(get().vault, id, patch)));
+		},
+
+		duplicateFile: (id) => {
+			set(commit(opDuplicateFile(get().vault, id)));
 		},
 
 		deleteFile: (id) => {
@@ -186,8 +213,8 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		clearUndo: () => set({ lastDeleted: null }),
 
-		addCategory: (name, color) => {
-			const { vault } = opAddCategory(get().vault, name, color);
+		addCategory: (name, color, icon) => {
+			const { vault } = opAddCategory(get().vault, name, color, icon);
 			set(commit(vault));
 		},
 
@@ -210,8 +237,19 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		markSynced: () => {
 			const d = disk();
-			if (d) d.setItem(DRAFT_KEY, JSON.stringify({ vault: get().vault, dirty: false }));
+			if (d) d.setItem(draftKey(get().activeVaultId), JSON.stringify({ vault: get().vault, dirty: false }));
 			set({ dirty: false });
+		},
+
+		switchVault: (id) => {
+			const d = disk();
+			if (!d) return;
+			try {
+				const draft = readDraft(d, draftKey(id));
+				set({ vault: draft.vault, dirty: draft.dirty, loadFailed: false, lastDeleted: null, activeVaultId: id });
+			} catch {
+				set({ vault: emptyVault(), dirty: false, loadFailed: true, lastDeleted: null, activeVaultId: id });
+			}
 		},
 	};
 });
@@ -225,5 +263,3 @@ export function selectDuplicateFileUrl(url: string): FileItem | undefined {
 	const trimmed = url.trim();
 	return useVaultStore.getState().vault.files.find((f) => f.url === trimmed);
 }
-
-export { DRAFT_KEY };

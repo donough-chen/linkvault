@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Copy, Download } from 'lucide-react';
 import { copyText } from '../../utils/clipboard';
 import { useToastStore } from '../../store/toastStore';
+import { useT } from '../../i18n';
 import { Modal } from './Modal';
 
 interface QrCodeModalProps {
@@ -14,6 +15,7 @@ interface QrCodeModalProps {
 /** 生成链接二维码，便于手机扫码打开。 */
 export function QrCodeModal({ url, name, onClose }: QrCodeModalProps) {
 	const show = useToastStore((s) => s.show);
+	const { t } = useT();
 	const [dataUrl, setDataUrl] = useState('');
 	const [error, setError] = useState('');
 
@@ -26,7 +28,7 @@ export function QrCodeModal({ url, name, onClose }: QrCodeModalProps) {
 				if (alive) setDataUrl(u);
 			})
 			.catch((e: unknown) => {
-				if (alive) setError(e instanceof Error ? e.message : '二维码生成失败');
+				if (alive) setError(e instanceof Error ? e.message : t('qrGenFailed'));
 			});
 		return () => {
 			alive = false;
@@ -35,7 +37,7 @@ export function QrCodeModal({ url, name, onClose }: QrCodeModalProps) {
 
 	async function copy() {
 		const ok = await copyText(url);
-		show(ok ? '已复制链接' : '复制失败');
+		show(ok ? t('copiedLink') : t('copyFailedShort'));
 	}
 
 	function download() {
@@ -47,16 +49,16 @@ export function QrCodeModal({ url, name, onClose }: QrCodeModalProps) {
 	}
 
 	return (
-		<Modal title='二维码' onClose={onClose}>
+		<Modal title={t('qrcode')} onClose={onClose}>
 			<div className='qrcode'>
 				{dataUrl ? (
-					<img src={dataUrl} alt={`二维码：${name}`} className='qrcode-img' />
+					<img src={dataUrl} alt={`${t('qrcode')}：${name}`} className='qrcode-img' />
 				) : error ? (
 					<p className='form-warn' role='alert'>
 						{error}
 					</p>
 				) : (
-					<div className='skeleton qrcode-skeleton' aria-label='正在生成' />
+					<div className='skeleton qrcode-skeleton' aria-label={t('generating')} />
 				)}
 				<p className='qrcode-name'>{name}</p>
 				<p className='qrcode-url' title={url}>
@@ -64,10 +66,10 @@ export function QrCodeModal({ url, name, onClose }: QrCodeModalProps) {
 				</p>
 				<footer className='confirm-actions'>
 					<button type='button' className='btn' onClick={copy}>
-						<Copy size={15} /> 复制链接
+						<Copy size={15} /> {t('copyLink')}
 					</button>
 					<button type='button' className='btn btn--primary' onClick={download} disabled={!dataUrl}>
-						<Download size={15} /> 下载图片
+						<Download size={15} /> {t('qrDownload')}
 					</button>
 				</footer>
 			</div>
