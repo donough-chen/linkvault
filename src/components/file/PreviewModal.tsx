@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from 'react';
+import { Copy, ExternalLink, Link2, RotateCw } from 'lucide-react';
+import type { FileItem } from '../../models/vault';
+import { fetchText } from '../../services/fetchFile';
+import { copyText } from '../../utils/clipboard';
+import { formatBytes } from '../../utils/format';
+import { useToastStore } from '../../store/toastStore';
+import { Modal } from '../common/Modal';
+import { MarkdownViewer } from './renderers/MarkdownViewer';
+import { CodeViewer, TextViewer } from './renderers/CodeViewer';
+
+function formatJson(content: string): { text: string; error: string | null } {
+	try {
+		return { text: JSON.stringify(JSON.parse(content), null, 2), error: null };
+	} catch {
+		return { text: content, error: 'JSON 格式有误，已展示原文' };
+	}
+}
+
+const LANG_BY_CATEGORY: Record<string, string> = {
+	js: 'js',
+	css: 'css',
+	json: 'json',
+	md: 'markdown',
+	txt: 'txt',
+};
+
+interface PreviewModalProps {
+	item: FileItem;
+	onClose: () => void;
+}
+
+export function PreviewModal({ item, onClose }: PreviewModalProps) {
+	const show = useToastStore((s) => s.show);
+	const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+	const [content, setContent] = useState('');
+	const [errorMsg, setErrorMsg] = useState('');
+	const [view, setView] = useState<'render' | 'source'>('render');
+	const mdRef = useRef<HTMLDivElement>(null);
+
+	async function load() {
+		setStatus('loading');
+		const result = await fetchText(item.url);
+		if (!result.ok) {
+			setErrorMsg(result.error ?? `HTTP ${result.status ?? ''}`.trim());
+			setStatus('error');
+			return;
+		}
+		setContent(result.content ?? '');
+		setStatus('ready');
+	}
+
+	useEffect(() => {
+		void load();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [item.url]);
+
+	const category = item.category;
+	const lang = LANG_BY_CATEGORY[category] ?? item.format;
+	const json = category === 'json' ? formatJson(content) : null;
+	const renderedText = json ? json.text : content;
+
+	async function copySource() {
+		const ok = await copyText(content);
+		show(ok ? '已复制原文' : '复制失败');
+	}
+
+	async function copyRendered() {
+		const text = category === 'md' ? (mdRef.current?.textContent ?? '') : renderedText;
+		const ok = await copyText(text);
+		show(ok ? '已复制渲染内容' : '复制失败');
+	}
+
+	async function copyLink() {
+		const ok = await copyText(item.url);
+		show(ok ? '已复制链接' : '复制失败');
+	}
+
+	function renderBody() {
+		if (status === 'loading') return <div className='skeleton skeleton--block' aria-label='加载中' />;
+		if (status === 'error')
+			return (
+				<div className='preview-error'>
+					<p>无法在站内读取该文件内容（{errorMsg}）。源站可能未允许跨域访问。</p>
+					<div className='preview-error-actions'>
+						<a className='btn btn--primary' href={item.url} target='_blank' rel='noopener noreferrer'>
+							<ExternalLink size={15} /> 新窗口打开
+						</a>
+						<button type='button' className='btn' onClick={copyLink}>
+							<Link2 size={15} /> 复制链接
+						</button>
+						<button type='button' className='btn' onClick={() => void load()}>
+							<RotateCw size={15} /> 重试
+						</button>
+					</div>
+				</div>
+			);
+
+		switch (category) {
+			case 'md':
+				return view === 'source' ? <CodeViewer content={content} language='markdown' /> : <MarkdownViewer content={content} innerRef={mdRef} />;
+			case 'txt':
+				return <TextViewer content={content} />;
+			case 'json':
+				return (
+					<div className='json-wrap'>
+						{json?.error && (
+							<p className='form-warn' role='alert'>
+								{json.error}
+							</p>
+						)}
+						<CodeViewer content={json?.text ?? content} language='json' />
+					</div>
+				);
+			default:
+				return <CodeViewer content={content} language={lang} />;
+		}
+	}
+
+	return (
+		<Modal title={item.name} onClose={onClose} wide>
+			<div className='preview'>
+				<div className='preview-meta'>
+					<span className='file-badge'>{(item.format ?? item.category).toUpperCase()}</span>
+					<span className='preview-url' title={item.url}>
+						{item.url}
+					</span>
+					<span className='preview-state'>
+						{status === 'ready' ? `已加载 · ${formatBytes(new Blob([content]).size)}` : status === 'loading' ? '加载中…' : '加载失败'}
+					</span>
+				</div>
+				<div className='preview-body'>{renderBody()}</div>
+				<footer className='preview-actions'>
+					{status === 'ready' && category === 'md' && (
+						<button type='button' className='btn' onClick={() => setView((v) => (v === 'render' ? 'source' : 'render'))}>
+							{view === 'render' ? '查看源码' : '查看渲染'}
+						</button>
+					)}
+					<button type='button' className='btn' onClick={copyRendered} disabled={status !== 'ready'}>
+						<Copy size={15} /> 复制渲染内容
+					</button>
+					<button type='button' className='btn' onClick={copySource} disabled={status !== 'ready'}>
+						<Copy size={15} /> 复制原文
+					</button>
+					<a className='btn' href={item.url} target='_blank' rel='noopener noreferrer'>
+						<ExternalLink size={15} /> 新窗口打开
+					</a>
+					<button type='button' className='btn' onClick={copyLink}>
+						<Link2 size={15} /> 复制链接
+					</button>
+				</footer>
+			</div>
+		</Modal>
+	);
+}

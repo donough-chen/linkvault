@@ -133,6 +133,10 @@ export const vaultSchema = z
 	});
 
 export type Vault = z.infer<typeof vaultSchema>;
+export type ImageItem = Vault['images'][number];
+export type FileItem = Vault['files'][number];
+export type ImageCategory = Vault['imageCategories'][number];
+export type FileCategory = Vault['fileCategories'][number];
 
 export function emptyVault(): Vault {
 	const now = new Date().toISOString();

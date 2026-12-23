@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import { emptyVault } from './vault';
+import {
+	addFile,
+	addFileCategory,
+	addImage,
+	addImageCategory,
+	patchFile,
+	patchImage,
+	patchImageCategory,
+	removeFileCategory,
+	removeFiles,
+	removeImageCategory,
+	removeImages,
+	toggleFavorite,
+	toggleFileFavorite,
+	touch,
+} from './mutations';
+
+describe('图片条目变更', () => {
+	it('新增条目置顶、字段齐全、revision 自增', () => {
+		const base = emptyVault();
+		const { vault, item } = addImage(base, { name: 'Banner', url: 'https://a.com/b.png', category: 'uncategorized' }, '2026-01-01T00:00:00Z');
+		expect(item.id).toMatch(/^img_/);
+		expect(item.size).toBeNull();
+		expect(item.tags).toEqual([]);
+		expect(vault.images[0].id).toBe(item.id);
+		expect(vault.meta.revision).toBe(base.meta.revision + 1);
+		expect(vault.meta.updatedAt).toBe('2026-01-01T00:00:00Z');
+	});
+
+	it('编辑保留 createdAt，刷新 updatedAt；显式 null 可清空字段', () => {
+		let { vault } = addImage(emptyVault(), { name: 'A', url: 'https://a.com/a.png', category: 'uncategorized', size: 100 }, '2026-01-01T00:00:00Z');
+		const id = vault.images[0].id;
+		vault = patchImage(vault, id, { name: 'A2', size: null }, '2026-01-02T00:00:00Z');
+		const i = vault.images[0];
+		expect(i.name).toBe('A2');
+		expect(i.size).toBeNull();
+		expect(i.createdAt).toBe('2026-01-01T00:00:00Z');
+		expect(i.updatedAt).toBe('2026-01-02T00:00:00Z');
+	});
+
+	it('删除返回被删条目，供撤销使用', () => {
+		const { vault } = addImage(emptyVault(), { name: 'A', url: 'https://a.com/a.png', category: 'uncategorized' });
+		const id = vault.images[0].id;
+		const { vault: next, removed } = removeImages(vault, [id]);
+		expect(next.images).toHaveLength(0);
+		expect(removed[0].id).toBe(id);
+	});
+
+	it('收藏切换', () => {
+		const { vault } = addImage(emptyVault(), { name: 'A', url: 'https://a.com/a.png', category: 'uncategorized' });
+		const id = vault.images[0].id;
+		const toggled = toggleFavorite(vault, id);
+		expect(toggled.images[0].favorite).toBe(true);
+	});
+});
+
+describe('分类变更', () => {
+	it('新增分类生成唯一 id 与递增 order', () => {
+		const { vault, category } = addImageCategory(emptyVault(), 'Banner', '#7C9CF5');
+		expect(category.id).toMatch(/^cat_/);
+		expect(vault.imageCategories).toHaveLength(2);
+	});
+
+	it('重命名与换色', () => {
+		const { vault, category } = addImageCategory(emptyVault(), 'Banner', '#7C9CF5');
+		const next = patchImageCategory(vault, category.id, { name: '主视觉', color: '#F5A97C' });
+		expect(next.imageCategories[1]).toMatchObject({ name: '主视觉', color: '#F5A97C' });
+	});
+
+	it('「未分类」不可删除', () => {
+		expect(() => removeImageCategory(emptyVault(), 'uncategorized', 'delete')).toThrow(/不可删除/);
+	});
+
+	it('转移到指定分类', () => {
+		let { vault } = addImageCategory(emptyVault(), 'A', '#7C9CF5');
+		const catA = vault.imageCategories[1];
+		let state = addImage(vault, { name: 'x', url: 'https://a.com/x.png', category: catA.id });
+		vault = state.vault;
+		vault = removeImageCategory(vault, catA.id, 'reassign', 'uncategorized').vault;
+		expect(vault.imageCategories).toHaveLength(1);
+		expect(vault.images[0].category).toBe('uncategorized');
+	});
+
+	it('一并删除条目', () => {
+		let { vault } = addImageCategory(emptyVault(), 'A', '#7C9CF5');
+		const catA = vault.imageCategories[1];
+		vault = addImage(vault, { name: 'x', url: 'https://a.com/x.png', category: catA.id }).vault;
+		const { vault: next, removedImages } = removeImageCategory(vault, catA.id, 'delete');
+		expect(next.images).toHaveLength(0);
+		expect(removedImages).toHaveLength(1);
+	});
+
+	it('删除默认分类时回退默认值为「未分类」', () => {
+		let { vault } = addImageCategory(emptyVault(), 'A', '#7C9CF5');
+		const catA = vault.imageCategories[1];
+		vault = { ...vault, settings: { ...vault.settings, defaultImageCategory: catA.id } };
+		vault = removeImageCategory(vault, catA.id, 'uncategorized').vault;
+		expect(vault.settings.defaultImageCategory).toBe('uncategorized');
+	});
+});
+
+describe('touch', () => {
+	it('不修改原对象，只推进元信息', () => {
+		const base = emptyVault();
+		const next = touch(base, '2026-01-01T00:00:00Z');
+		expect(base.meta.revision).toBe(0);
+		expect(next.meta.revision).toBe(1);
+	});
+});
+
+describe('文件条目变更', () => {
+	it('新增文件条目、字段齐全', () => {
+		const base = emptyVault();
+		const { vault, item } = addFile(base, { name: 'utils.js', url: 'https://a.com/utils.js', category: 'js', openMode: 'preview' }, '2026-01-01T00:00:00Z');
+		expect(item.id).toMatch(/^file_/);
+		expect(item.openMode).toBe('preview');
+		expect(item.size).toBeNull();
+		expect(vault.files[0].id).toBe(item.id);
+		expect(vault.meta.revision).toBe(base.meta.revision + 1);
+	});
+
+	it('编辑与删除、收藏', () => {
+		const { vault } = addFile(emptyVault(), { name: 'a.md', url: 'https://a.com/a.md', category: 'md', openMode: 'preview' });
+		const id = vault.files[0].id;
+		const patched = patchFile(vault, id, { name: 'b.md', openMode: 'external' });
+		expect(patched.files[0]).toMatchObject({ name: 'b.md', openMode: 'external' });
+		const { vault: next, removed } = removeFiles(patched, [id]);
+		expect(next.files).toHaveLength(0);
+		expect(removed[0].id).toBe(id);
+	});
+
+	it('收藏切换', () => {
+		const { vault } = addFile(emptyVault(), { name: 'a', url: 'https://a.com/a.js', category: 'js', openMode: 'preview' });
+		expect(toggleFileFavorite(vault, vault.files[0].id).files[0].favorite).toBe(true);
+	});
+});
+
+describe('文件分类变更', () => {
+	it('追加自定义分类（builtin:false）', () => {
+		const { vault, category } = addFileCategory(emptyVault(), '配置', 'preview');
+		expect(category.builtin).toBe(false);
+		expect(category.openMode).toBe('preview');
+		expect(vault.fileCategories.at(-1)?.id).toBe(category.id);
+	});
+
+	it('内置分类不可删除', () => {
+		expect(() => removeFileCategory(emptyVault(), 'js')).toThrow(/不可删除/);
+	});
+
+	it('删除自定义分类连带删除其下条目', () => {
+		let { vault } = addFileCategory(emptyVault(), 'X', 'preview');
+		const catX = vault.fileCategories.at(-1)!;
+		vault = addFile(vault, { name: 'x', url: 'https://a.com/x', category: catX.id, openMode: 'preview' }).vault;
+		const { vault: next, removedFiles } = removeFileCategory(vault, catX.id);
+		expect(next.files).toHaveLength(0);
+		expect(removedFiles).toHaveLength(1);
+	});
+});
