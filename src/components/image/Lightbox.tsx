@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type WheelEvent } from 'react';
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Link2, Pencil, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Link2, Pencil, QrCode, Trash2, X } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
 import { imageHtml, imageMarkdown } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { QrCodeModal } from '../common/QrCodeModal';
 
 interface LightboxProps {
 	items: ImageItem[];
@@ -25,6 +26,7 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 	const [scale, setScale] = useState(1);
 	const [pan, setPan] = useState({ x: 0, y: 0 });
 	const [confirming, setConfirming] = useState(false);
+	const [showQr, setShowQr] = useState(false);
 	const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
 
 	// 切换图片时重置缩放与平移
@@ -184,6 +186,9 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 					<button type='button' className='btn' onClick={copyLink}>
 						<Link2 size={15} /> 复制链接
 					</button>
+					<button type='button' className='btn' onClick={() => setShowQr(true)}>
+						<QrCode size={15} /> 二维码
+					</button>
 					<button type='button' className='btn' onClick={copyMd}>
 						<Copy size={15} /> Markdown
 					</button>
@@ -206,6 +211,7 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 				第 {index + 1} / {items.length} 张
 			</div>
 
+			{showQr && <QrCodeModal url={item.url} name={item.name} onClose={() => setShowQr(false)} />}
 			{confirming && (
 				<ConfirmDialog
 					title='删除图片'

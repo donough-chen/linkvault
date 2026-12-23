@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, Eye, Heart, Pencil, Trash2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Eye, Heart, Pencil, QrCode, Trash2 } from 'lucide-react';
 import type { FileItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
 import { formatBytes } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { QrCodeModal } from '../common/QrCodeModal';
 
 interface FileCardProps {
 	item: FileItem;
@@ -18,6 +19,7 @@ interface FileCardProps {
 
 export function FileCard({ item, onEdit, onPreview, selecting, selected, onToggleSelect }: FileCardProps) {
 	const [confirming, setConfirming] = useState(false);
+	const [showQr, setShowQr] = useState(false);
 	const show = useToastStore((s) => s.show);
 	const deleteFile = useVaultStore((s) => s.deleteFile);
 	const toggleFileFavorite = useVaultStore((s) => s.toggleFileFavorite);
@@ -71,6 +73,9 @@ export function FileCard({ item, onEdit, onPreview, selecting, selected, onToggl
 					<button type='button' className='btn' onClick={copy}>
 						<Copy size={15} /> 复制
 					</button>
+					<button type='button' className='btn' title='二维码' aria-label='二维码' onClick={() => setShowQr(true)}>
+						<QrCode size={15} />
+					</button>
 					<button type='button' className='btn' onClick={() => onEdit(item.id)}>
 						<Pencil size={15} /> 编辑
 					</button>
@@ -79,6 +84,7 @@ export function FileCard({ item, onEdit, onPreview, selecting, selected, onToggl
 					</button>
 				</div>
 			)}
+			{showQr && <QrCodeModal url={item.url} name={item.name} onClose={() => setShowQr(false)} />}
 			{confirming && (
 				<ConfirmDialog
 					title='删除文件'

@@ -1,5 +1,5 @@
 import { useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { Check, Copy, ExternalLink, Heart, Link2, Pencil, Trash2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Heart, Link2, Pencil, QrCode, Trash2 } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
 import { imageHtml, imageMarkdown, imageMetaLine } from '../../utils/format';
@@ -7,6 +7,7 @@ import { useToastStore } from '../../store/toastStore';
 import { useVaultStore } from '../../store/vaultStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ContextMenu } from '../common/ContextMenu';
+import { QrCodeModal } from '../common/QrCodeModal';
 
 interface ImageCardProps {
 	item: ImageItem;
@@ -22,6 +23,7 @@ export function ImageCard({ item, category, onEdit, onOpen, selecting, selected,
 	const [failed, setFailed] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const [confirming, setConfirming] = useState(false);
+	const [showQr, setShowQr] = useState(false);
 	const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
 	const show = useToastStore((s) => s.show);
 	const deleteImage = useVaultStore((s) => s.deleteImage);
@@ -131,6 +133,7 @@ export function ImageCard({ item, category, onEdit, onOpen, selecting, selected,
 						{ label: '复制链接', icon: <Link2 size={15} />, onClick: () => void copy() },
 						{ label: '复制 Markdown', icon: <Copy size={15} />, onClick: () => void copyMd() },
 						{ label: '复制 HTML', icon: <Copy size={15} />, onClick: () => void copyHtml() },
+						{ label: '二维码', icon: <QrCode size={15} />, onClick: () => setShowQr(true) },
 						{ label: '在新窗口打开', icon: <ExternalLink size={15} />, onClick: () => window.open(item.url, '_blank', 'noopener,noreferrer') },
 						{ label: '编辑', icon: <Pencil size={15} />, onClick: () => onEdit(item.id) },
 						{ label: '删除', icon: <Trash2 size={15} />, danger: true, onClick: () => setConfirming(true) },
@@ -138,6 +141,7 @@ export function ImageCard({ item, category, onEdit, onOpen, selecting, selected,
 				/>
 			)}
 
+			{showQr && <QrCodeModal url={item.url} name={item.name} onClose={() => setShowQr(false)} />}
 			{confirming && (
 				<ConfirmDialog
 					title='删除图片'
