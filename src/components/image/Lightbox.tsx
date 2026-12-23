@@ -112,8 +112,8 @@ export function Lightbox({ items, index, categoryOf, onClose, onNavigate, onEdit
 
 	return (
 		<div className='lightbox' role='dialog' aria-modal='true' aria-label={item.name} onClick={onClose}>
-			<button type='button' className='lightbox-close icon-btn' aria-label='关闭' onClick={onClose}>
-				<X size={20} />
+			<button type='button' className='lightbox-close' aria-label='关闭' onClick={onClose}>
+				<X size={22} />
 			</button>
 
 			{index > 0 && (

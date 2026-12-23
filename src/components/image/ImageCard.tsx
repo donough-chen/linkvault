@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { Copy, ExternalLink, Heart, Link2, Pencil, Trash2 } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
@@ -40,9 +40,14 @@ export function ImageCard({ item, category, onEdit, onOpen }: ImageCardProps) {
 		show(ok ? '已复制 HTML' : '复制失败，请手动复制');
 	}
 
+	function openMenu(e: ReactMouseEvent) {
+		e.preventDefault();
+		setMenu({ x: e.clientX, y: e.clientY });
+	}
+
 	return (
-		<article className='card' onContextMenu={(e) => e.preventDefault()}>
-			<div className='card-media' onContextMenu={(e) => setMenu({ x: e.clientX, y: e.clientY })}>
+		<article className='card' onContextMenu={openMenu}>
+			<div className='card-media'>
 				{failed ? (
 					<div className='card-fallback'>
 						<span>链接可能已失效</span>
@@ -74,7 +79,7 @@ export function ImageCard({ item, category, onEdit, onOpen }: ImageCardProps) {
 					<Heart size={16} fill={item.favorite ? 'currentColor' : 'none'} />
 				</button>
 			</div>
-			<div className='card-body' onContextMenu={(e) => setMenu({ x: e.clientX, y: e.clientY })}>
+			<div className='card-body'>
 				<strong title={item.name}>{item.name}</strong>
 				{meta && <small>{meta}</small>}
 				<div className='card-actions'>

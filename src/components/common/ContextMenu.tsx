@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 export interface ContextMenuItem {
 	label: string;
@@ -18,7 +18,8 @@ interface ContextMenuProps {
 export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
 	const ref = useRef<HTMLDivElement>(null);
 
-	useEffect(() => {
+	// 在绘制前完成视口收进，避免菜单先出现在错误位置再跳动
+	useLayoutEffect(() => {
 		const el = ref.current;
 		if (!el) return;
 		const r = el.getBoundingClientRect();
