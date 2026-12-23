@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -17,7 +18,8 @@ export function Modal({ title, onClose, children, wide }: ModalProps) {
 		return () => window.removeEventListener('keydown', onKey);
 	}, [onClose]);
 
-	return (
+	// 通过 Portal 渲染到 body，避免被卡片等祖先的 transform/overflow 裁切
+	return createPortal(
 		<div className='overlay' onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
 			<div className={`modal${wide ? ' modal--wide' : ''}`} role='dialog' aria-modal='true' aria-label={title}>
 				<header className='modal-head'>
@@ -28,6 +30,7 @@ export function Modal({ title, onClose, children, wide }: ModalProps) {
 				</header>
 				{children}
 			</div>
-		</div>
+		</div>,
+		document.body,
 	);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface ContextMenuItem {
 	label: string;
@@ -51,7 +52,8 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
 		};
 	}, [onClose]);
 
-	return (
+	// 通过 Portal 渲染到 body，脱离卡片的 transform/overflow 上下文，避免被裁切
+	return createPortal(
 		<div className='context-menu' ref={ref} role='menu' style={{ left: x, top: y }}>
 			{items.map((it) => (
 				<button
@@ -68,6 +70,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
 					<span>{it.label}</span>
 				</button>
 			))}
-		</div>
+		</div>,
+		document.body,
 	);
 }
