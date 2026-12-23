@@ -14,6 +14,7 @@ import { SettingsDrawer } from './components/settings/SettingsDrawer';
 import { ConflictDialog } from './components/settings/ConflictDialog';
 import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
 import { LinkChecker } from './components/common/LinkChecker';
+import { DuplicateChecker } from './components/common/DuplicateChecker';
 
 const PreviewModal = lazy(() => import('./components/file/PreviewModal').then((m) => ({ default: m.PreviewModal })));
 
@@ -29,6 +30,8 @@ export default function App() {
 	const closeSettings = useUiStore((s) => s.closeSettings);
 	const linkCheckerOpen = useUiStore((s) => s.linkCheckerOpen);
 	const closeLinkChecker = useUiStore((s) => s.closeLinkChecker);
+	const duplicateCheckerOpen = useUiStore((s) => s.duplicateCheckerOpen);
+	const closeDuplicateChecker = useUiStore((s) => s.closeDuplicateChecker);
 	const picker = useRef<HTMLInputElement>(null);
 
 	const [onboarding, setOnboarding] = useState(() => {
@@ -131,6 +134,7 @@ export default function App() {
 			)}
 			{settingsOpen && <SettingsDrawer />}
 			{linkCheckerOpen && <LinkChecker onClose={closeLinkChecker} />}
+			{duplicateCheckerOpen && <DuplicateChecker onClose={closeDuplicateChecker} />}
 			<ConflictDialog />
 			{onboarding && <OnboardingFlow onClose={finishOnboarding} />}
 			<Toast />

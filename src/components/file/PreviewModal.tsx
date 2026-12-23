@@ -7,9 +7,11 @@ import { formatBytes } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
 import { Modal } from '../common/Modal';
 import { MarkdownViewer } from './renderers/MarkdownViewer';
+import { MarkdownToc } from './renderers/MarkdownToc';
 import { CodeViewer, TextViewer } from './renderers/CodeViewer';
 import { JsonViewer } from './renderers/JsonViewer';
 import { CsvViewer } from './renderers/CsvViewer';
+import { extractHeadings } from '../../utils/markdown';
 
 function formatJson(content: string): { text: string; error: string | null } {
 	try {
@@ -83,6 +85,8 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 
 	const minifiedJson = jsonParsed.value === undefined ? '' : JSON.stringify(jsonParsed.value);
 
+	const headings = useMemo(() => (category === 'md' ? extractHeadings(content) : []), [category, content]);
+
 	async function copySource() {
 		const ok = await copyText(content);
 		show(ok ? '已复制原文' : '复制失败');
@@ -126,7 +130,18 @@ export function PreviewModal({ item, onClose }: PreviewModalProps) {
 
 		switch (category) {
 			case 'md':
-				return view === 'source' ? <CodeViewer content={content} language='markdown' /> : <MarkdownViewer content={content} innerRef={mdRef} />;
+				return (
+					<div className='md-layout'>
+						{headings.length > 0 && <MarkdownToc headings={headings} />}
+						<div className='md-main'>
+							{view === 'source' ? (
+								<CodeViewer content={content} language='markdown' />
+							) : (
+								<MarkdownViewer content={content} headings={headings} innerRef={mdRef} />
+							)}
+						</div>
+					</div>
+				);
 			case 'txt':
 				return <TextViewer content={content} />;
 			case 'json':

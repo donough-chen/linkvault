@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Download, FileText, Images, Link2, Monitor, Moon, SearchCheck, Settings, Sun, Upload } from 'lucide-react';
+import { CopyCheck, Download, FileText, Images, Link2, Monitor, Moon, SearchCheck, Settings, Sun, Upload } from 'lucide-react';
 import { useVaultStore } from '../../store/vaultStore';
 import { useUiStore } from '../../store/uiStore';
 import { GlobalSearch } from '../search/GlobalSearch';
@@ -21,6 +21,7 @@ export function TopBar({ onImport, onExport }: TopBarProps) {
 	const updateSettings = useVaultStore((s) => s.updateSettings);
 	const openSettings = useUiStore((s) => s.openSettings);
 	const openLinkChecker = useUiStore((s) => s.openLinkChecker);
+	const openDuplicateChecker = useUiStore((s) => s.openDuplicateChecker);
 	const meta = THEME_META[theme];
 	const ThemeIcon = meta.icon;
 
@@ -49,6 +50,9 @@ export function TopBar({ onImport, onExport }: TopBarProps) {
 					</button>
 					<button type='button' className='icon-btn' title='失效链接检测' aria-label='失效链接检测' onClick={openLinkChecker}>
 						<SearchCheck size={18} />
+					</button>
+					<button type='button' className='icon-btn' title='重复链接检测' aria-label='重复链接检测' onClick={openDuplicateChecker}>
+						<CopyCheck size={18} />
 					</button>
 					<button type='button' className='icon-btn' title='导出备份' aria-label='导出备份' onClick={onExport}>
 						<Download size={18} />

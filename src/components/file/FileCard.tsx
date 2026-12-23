@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type DragEvent as ReactDragEvent } from 'react';
 import { Check, Copy, ExternalLink, Eye, Heart, Pencil, QrCode, Trash2 } from 'lucide-react';
 import type { FileItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
@@ -15,9 +15,30 @@ interface FileCardProps {
 	selecting?: boolean;
 	selected?: boolean;
 	onToggleSelect?: () => void;
+	draggable?: boolean;
+	dragging?: boolean;
+	dragOver?: boolean;
+	onDragStart?: () => void;
+	onDragOver?: (e: ReactDragEvent) => void;
+	onDrop?: () => void;
+	onDragEnd?: () => void;
 }
 
-export function FileCard({ item, onEdit, onPreview, selecting, selected, onToggleSelect }: FileCardProps) {
+export function FileCard({
+	item,
+	onEdit,
+	onPreview,
+	selecting,
+	selected,
+	onToggleSelect,
+	draggable,
+	dragging,
+	dragOver,
+	onDragStart,
+	onDragOver,
+	onDrop,
+	onDragEnd,
+}: FileCardProps) {
 	const [confirming, setConfirming] = useState(false);
 	const [showQr, setShowQr] = useState(false);
 	const show = useToastStore((s) => s.show);
@@ -33,7 +54,12 @@ export function FileCard({ item, onEdit, onPreview, selecting, selected, onToggl
 
 	return (
 		<article
-			className={`file-item${selecting ? ' card--selecting' : ''}${selected ? ' card--selected' : ''}`}
+			className={`file-item${selecting ? ' card--selecting' : ''}${selected ? ' card--selected' : ''}${dragging ? ' card--dragging' : ''}${dragOver ? ' card--dragover' : ''}`}
+			draggable={draggable}
+			onDragStart={onDragStart}
+			onDragOver={onDragOver}
+			onDrop={onDrop}
+			onDragEnd={onDragEnd}
 			onClick={selecting ? onToggleSelect : undefined}
 		>
 			{selecting && (

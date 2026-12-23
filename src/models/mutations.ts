@@ -263,3 +263,29 @@ export function setFavoriteImages(vault: Vault, ids: string[], value: boolean, n
 export function setFavoriteFiles(vault: Vault, ids: string[], value: boolean, now = new Date().toISOString()): Vault {
 	return touch({ ...vault, files: patchWhere(vault.files, ids, (f) => ({ ...f, favorite: value, updatedAt: now })) }, now);
 }
+
+/** 把 activeId 移动到 overId 的位置，并按新顺序重设全局 order。 */
+export function reorderImages(vault: Vault, activeId: string, overId: string, now = new Date().toISOString()): Vault {
+	const sorted = [...vault.images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+	const from = sorted.findIndex((i) => i.id === activeId);
+	const to = sorted.findIndex((i) => i.id === overId);
+	if (from < 0 || to < 0 || from === to) return vault;
+	const [moved] = sorted.splice(from, 1);
+	sorted.splice(to, 0, moved);
+	const byId = new Map(vault.images.map((i) => [i.id, i]));
+	const images = sorted.map((i, idx) => ({ ...byId.get(i.id)!, order: idx }));
+	return touch({ ...vault, images }, now);
+}
+
+/** 把 activeId 移动到 overId 的位置，并按新顺序重设全局 order。 */
+export function reorderFiles(vault: Vault, activeId: string, overId: string, now = new Date().toISOString()): Vault {
+	const sorted = [...vault.files].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+	const from = sorted.findIndex((f) => f.id === activeId);
+	const to = sorted.findIndex((f) => f.id === overId);
+	if (from < 0 || to < 0 || from === to) return vault;
+	const [moved] = sorted.splice(from, 1);
+	sorted.splice(to, 0, moved);
+	const byId = new Map(vault.files.map((f) => [f.id, f]));
+	const files = sorted.map((f, idx) => ({ ...byId.get(f.id)!, order: idx }));
+	return touch({ ...vault, files }, now);
+}

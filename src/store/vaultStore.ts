@@ -17,6 +17,8 @@ import {
 	removeFiles,
 	removeImageCategory as opRemoveCategory,
 	removeImages,
+	reorderFiles as opReorderFiles,
+	reorderImages as opReorderImages,
 	setFavoriteFiles as opSetFavoriteFiles,
 	setFavoriteImages as opSetFavoriteImages,
 	toggleFavorite,
@@ -63,6 +65,7 @@ interface VaultState {
 	moveImages(ids: string[], category: string): void;
 	addTagImages(ids: string[], tag: string): void;
 	setFavoriteImages(ids: string[], value: boolean): void;
+	reorderImages(activeId: string, overId: string): void;
 
 	addFile(input: FileInput): void;
 	updateFile(id: string, patch: Partial<FileInput>): void;
@@ -72,6 +75,7 @@ interface VaultState {
 	moveFiles(ids: string[], category: string): void;
 	addTagFiles(ids: string[], tag: string): void;
 	setFavoriteFiles(ids: string[], value: boolean): void;
+	reorderFiles(activeId: string, overId: string): void;
 
 	undoDelete(): void;
 	clearUndo(): void;
@@ -129,6 +133,8 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		setFavoriteImages: (ids, value) => set(commit(opSetFavoriteImages(get().vault, ids, value))),
 
+		reorderImages: (activeId, overId) => set(commit(opReorderImages(get().vault, activeId, overId))),
+
 		addFile: (input) => {
 			const { vault } = opAddFile(get().vault, input);
 			set(commit(vault));
@@ -157,6 +163,8 @@ export const useVaultStore = create<VaultState>((set, get) => {
 		addTagFiles: (ids, tag) => set(commit(opAddTagFiles(get().vault, ids, tag))),
 
 		setFavoriteFiles: (ids, value) => set(commit(opSetFavoriteFiles(get().vault, ids, value))),
+
+		reorderFiles: (activeId, overId) => set(commit(opReorderFiles(get().vault, activeId, overId))),
 
 		undoDelete: () => {
 			const entry = get().lastDeleted;

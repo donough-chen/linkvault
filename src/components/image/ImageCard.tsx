@@ -1,4 +1,4 @@
-import { useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { Check, Copy, ExternalLink, Heart, Link2, Pencil, QrCode, Trash2 } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
 import { copyText } from '../../utils/clipboard';
@@ -17,9 +17,31 @@ interface ImageCardProps {
 	selecting?: boolean;
 	selected?: boolean;
 	onToggleSelect?: () => void;
+	draggable?: boolean;
+	dragging?: boolean;
+	dragOver?: boolean;
+	onDragStart?: () => void;
+	onDragOver?: (e: ReactDragEvent) => void;
+	onDrop?: () => void;
+	onDragEnd?: () => void;
 }
 
-export function ImageCard({ item, category, onEdit, onOpen, selecting, selected, onToggleSelect }: ImageCardProps) {
+export function ImageCard({
+	item,
+	category,
+	onEdit,
+	onOpen,
+	selecting,
+	selected,
+	onToggleSelect,
+	draggable,
+	dragging,
+	dragOver,
+	onDragStart,
+	onDragOver,
+	onDrop,
+	onDragEnd,
+}: ImageCardProps) {
 	const [failed, setFailed] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const [confirming, setConfirming] = useState(false);
@@ -56,6 +78,7 @@ export function ImageCard({ item, category, onEdit, onOpen, selecting, selected,
 			alt={item.name}
 			loading='lazy'
 			decoding='async'
+			draggable={false}
 			onLoad={() => setLoaded(true)}
 			onError={() => setFailed(true)}
 		/>
@@ -63,7 +86,12 @@ export function ImageCard({ item, category, onEdit, onOpen, selecting, selected,
 
 	return (
 		<article
-			className={`card${selecting ? ' card--selecting' : ''}${selected ? ' card--selected' : ''}`}
+			className={`card${selecting ? ' card--selecting' : ''}${selected ? ' card--selected' : ''}${dragging ? ' card--dragging' : ''}${dragOver ? ' card--dragover' : ''}`}
+			draggable={draggable}
+			onDragStart={onDragStart}
+			onDragOver={onDragOver}
+			onDrop={onDrop}
+			onDragEnd={onDragEnd}
 			onContextMenu={selecting ? undefined : openMenu}
 			onClick={selecting ? onToggleSelect : undefined}
 		>

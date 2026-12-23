@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ListChecks, Plus } from 'lucide-react';
+import { useInfiniteList } from '../hooks/useInfiniteList';
 import { useVaultStore } from '../store/vaultStore';
 import { useToastStore } from '../store/toastStore';
 import { CategoryChips } from '../components/layout/CategoryChips';
@@ -20,6 +21,7 @@ export function ImagesPage() {
 	const moveImages = useVaultStore((s) => s.moveImages);
 	const addTagImages = useVaultStore((s) => s.addTagImages);
 	const setFavoriteImages = useVaultStore((s) => s.setFavoriteImages);
+	const reorderImages = useVaultStore((s) => s.reorderImages);
 
 	const [category, setCategory] = useState('');
 	const [tag, setTag] = useState('');
@@ -31,6 +33,8 @@ export function ImagesPage() {
 	const [selecting, setSelecting] = useState(false);
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [dragId, setDragId] = useState<string | null>(null);
+	const [dragOverId, setDragOverId] = useState<string | null>(null);
 
 	const counts = useMemo(() => {
 		const m: Record<string, number> = {};
@@ -64,9 +68,20 @@ export function ImagesPage() {
 		}
 	}, [vault.images, category, tag, sort]);
 
+	const { count, enabled, sentinelRef } = useInfiniteList(shown.length);
+	const visible = shown.slice(0, count);
+
 	const editingItem = form?.mode === 'edit' ? vault.images.find((i) => i.id === form.id) : undefined;
 
 	const allSelected = shown.length > 0 && shown.every((i) => selected.has(i.id));
+
+	const canDrag = !selecting && sort === 'manual';
+
+	function handleDrop(targetId: string) {
+		if (dragId && dragId !== targetId) reorderImages(dragId, targetId);
+		setDragId(null);
+		setDragOverId(null);
+	}
 
 	function openAdd(url?: string) {
 		setInitialUrl(url);
@@ -191,20 +206,38 @@ export function ImagesPage() {
 					action={{ label: '清除筛选', onClick: () => { setCategory(''); setTag(''); } }}
 				/>
 			) : (
-				<div className='grid'>
-					{shown.map((i, idx) => (
-						<ImageCard
-							key={i.id}
-							item={i}
-							category={catById.get(i.category)}
-							onEdit={(id) => setForm({ mode: 'edit', id })}
-							onOpen={() => setLightbox(idx)}
-							selecting={selecting}
-							selected={selected.has(i.id)}
-							onToggleSelect={() => toggleSelect(i.id)}
-						/>
-					))}
-				</div>
+				<>
+					<div className='grid'>
+						{visible.map((i, idx) => (
+							<ImageCard
+								key={i.id}
+								item={i}
+								category={catById.get(i.category)}
+								onEdit={(id) => setForm({ mode: 'edit', id })}
+								onOpen={() => setLightbox(idx)}
+								selecting={selecting}
+								selected={selected.has(i.id)}
+								onToggleSelect={() => toggleSelect(i.id)}
+								draggable={canDrag}
+								dragging={dragId === i.id}
+								dragOver={dragOverId === i.id}
+								onDragStart={() => setDragId(i.id)}
+								onDragOver={(e) => {
+									if (canDrag) {
+										e.preventDefault();
+										setDragOverId(i.id);
+									}
+								}}
+								onDrop={() => handleDrop(i.id)}
+								onDragEnd={() => {
+									setDragId(null);
+									setDragOverId(null);
+								}}
+							/>
+						))}
+					</div>
+					{enabled && <div ref={sentinelRef} className='list-sentinel' aria-hidden='true' />}
+				</>
 			)}
 
 			{form && (
@@ -222,7 +255,7 @@ export function ImagesPage() {
 			{managing && <CategoryManager onClose={() => setManaging(false)} />}
 			{lightbox !== null && !selecting && (
 				<Lightbox
-					items={shown}
+					items={visible}
 					index={lightbox}
 					categoryOf={(id) => catById.get(id)}
 					onClose={() => setLightbox(null)}

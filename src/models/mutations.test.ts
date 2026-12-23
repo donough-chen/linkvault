@@ -12,6 +12,8 @@ import {
 	removeFiles,
 	removeImageCategory,
 	removeImages,
+	reorderFiles,
+	reorderImages,
 	toggleFavorite,
 	toggleFileFavorite,
 	touch,
@@ -156,5 +158,39 @@ describe('文件分类变更', () => {
 		const { vault: next, removedFiles } = removeFileCategory(vault, catX.id);
 		expect(next.files).toHaveLength(0);
 		expect(removedFiles).toHaveLength(1);
+	});
+});
+
+describe('拖拽排序', () => {
+	function threeImages() {
+		const { vault: v1, item: a } = addImage(emptyVault(), { name: 'A', url: 'https://a.com/a.png', category: 'uncategorized' });
+		const { vault: v2, item: b } = addImage(v1, { name: 'B', url: 'https://a.com/b.png', category: 'uncategorized' });
+		const { vault: v3 } = addImage(v2, { name: 'C', url: 'https://a.com/c.png', category: 'uncategorized' });
+		return { vault: v3, a, b };
+	}
+
+	it('把第一项拖到末尾', () => {
+		const { vault, a } = threeImages();
+		const ids = [...vault.images].sort((x, y) => (x.order ?? 0) - (y.order ?? 0)).map((i) => i.id);
+		const next = reorderImages(vault, a.id, ids[ids.length - 1]);
+		const ordered = [...next.images].sort((x, y) => (x.order ?? 0) - (y.order ?? 0)).map((i) => i.name);
+		expect(ordered).toEqual(['B', 'C', 'A']);
+		expect(next.images.every((i) => i.order != null)).toBe(true);
+	});
+
+	it('相同 id 不产生变更', () => {
+		const { vault, a } = threeImages();
+		const next = reorderImages(vault, a.id, a.id);
+		expect(next.meta.revision).toBe(vault.meta.revision);
+	});
+
+	it('文件排序同理', () => {
+		let { vault } = addFile(emptyVault(), { name: '1', url: 'https://a.com/1', category: 'txt', openMode: 'preview' });
+		const first = vault.files[0].id;
+		vault = addFile(vault, { name: '2', url: 'https://a.com/2', category: 'txt', openMode: 'preview' }).vault;
+		const second = vault.files[0].id;
+		const next = reorderFiles(vault, second, first);
+		const ordered = [...next.files].sort((x, y) => (x.order ?? 0) - (y.order ?? 0)).map((f) => f.name);
+		expect(ordered).toEqual(['2', '1']);
 	});
 });
