@@ -8,6 +8,7 @@ import {
 	addImageCategory as opAddCategory,
 	addTagFiles as opAddTagFiles,
 	addTagImages as opAddTagImages,
+	fillImageMeta as opFillImageMeta,
 	moveFiles as opMoveFiles,
 	moveImages as opMoveImages,
 	patchFile as opPatchFile,
@@ -59,6 +60,7 @@ interface VaultState {
 
 	addImage(input: ImageInput): void;
 	updateImage(id: string, patch: Partial<ImageInput>): void;
+	fillImageMeta(id: string, patch: { width?: number; height?: number; format?: string }): void;
 	deleteImage(id: string): void;
 	toggleFavorite(id: string): void;
 	deleteImages(ids: string[]): void;
@@ -111,6 +113,10 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		updateImage: (id, patch) => {
 			set(commit(opPatchImage(get().vault, id, patch)));
+		},
+
+		fillImageMeta: (id, patch) => {
+			set(commit(opFillImageMeta(get().vault, id, patch)));
 		},
 
 		deleteImage: (id) => {

@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { FileText, Images, Search as SearchIcon, X } from 'lucide-react';
+import { FileText, History, Images, Search as SearchIcon, X } from 'lucide-react';
 import { searchVault, type SearchHit } from '../../models/search';
+import { clearSearches, readRecent, recordSearch, recordVisit, removeSearch as removeSearchEntry, type Recent } from '../../services/recent';
 import { useVaultStore } from '../../store/vaultStore';
 import { useUiStore } from '../../store/uiStore';
+
+function disk(): Pick<Storage, 'getItem' | 'setItem'> | null {
+	return typeof localStorage === 'undefined' ? null : localStorage;
+}
 
 function highlight(text: string, query: string): ReactNode {
 	const words = query.trim().toLowerCase().split(/\s+/).filter((w) => w && !w.startsWith('#'));
@@ -41,12 +46,25 @@ export function GlobalSearch() {
 	const [query, setQuery] = useState('');
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState(0);
+	const [recents, setRecents] = useState<Recent>(() => readRecent(disk()));
 	const inputRef = useRef<HTMLInputElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
 
 	const result = useMemo(() => searchVault(vault, query), [vault, query]);
 	const flat = useMemo(() => [...result.images, ...result.files], [result]);
 	const imageCount = result.images.length;
+
+	// 最近访问的条目（按 vault 当前数据解析，已删除的自动过滤）。
+	const visitHits = useMemo<SearchHit[]>(() => {
+		return recents.visits.flatMap((v) => {
+			if (v.kind === 'image') {
+				const item = vault.images.find((i) => i.id === v.id);
+				return item ? [{ kind: 'image', item, score: 0 } as SearchHit] : [];
+			}
+			const item = vault.files.find((f) => f.id === v.id);
+			return item ? [{ kind: 'file', item, score: 0 } as SearchHit] : [];
+		});
+	}, [recents.visits, vault]);
 
 	useEffect(() => setActive(0), [query]);
 
@@ -79,8 +97,19 @@ export function GlobalSearch() {
 
 	function openHit(hit: SearchHit) {
 		setOpen(false);
+		recordSearch(disk(), query);
+		recordVisit(disk(), hit.kind, hit.item.id);
+		setRecents(readRecent(disk()));
 		if (hit.kind === 'file' && hit.item.openMode === 'preview') openPreview(hit.item);
 		else window.open(hit.item.url, '_blank', 'noopener,noreferrer');
+	}
+
+	function handleRemoveSearch(term: string) {
+		setRecents(removeSearchEntry(disk(), term));
+	}
+
+	function handleClearSearches() {
+		setRecents(clearSearches(disk()));
 	}
 
 	function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -118,7 +147,8 @@ export function GlobalSearch() {
 		);
 	}
 
-	const showPanel = open && query.trim().length > 0;
+	const showResults = open && query.trim().length > 0;
+	const showRecents = open && query.trim().length === 0 && (recents.searches.length > 0 || visitHits.length > 0);
 
 	return (
 		<div className='search' ref={rootRef}>
@@ -131,7 +161,10 @@ export function GlobalSearch() {
 					setQuery(e.target.value);
 					setOpen(true);
 				}}
-				onFocus={() => setOpen(true)}
+				onFocus={() => {
+					setOpen(true);
+					setRecents(readRecent(disk()));
+				}}
 				onKeyDown={onKeyDown}
 				aria-label='全局搜索'
 			/>
@@ -151,7 +184,67 @@ export function GlobalSearch() {
 			)}
 			<kbd className='search-kbd'>⌘K</kbd>
 
-			{showPanel && (
+			{showRecents && (
+				<div className='palette' role='listbox'>
+					{recents.searches.length > 0 && (
+						<div className='palette-group'>
+							<div className='palette-group-title'>
+								最近搜索
+								<button type='button' className='recents-clear' onClick={handleClearSearches}>
+									清除
+								</button>
+							</div>
+							{recents.searches.map((term) => (
+								<div
+									key={term}
+									className='palette-item recent-item'
+									onMouseDown={(e) => {
+										e.preventDefault();
+										setQuery(term);
+										inputRef.current?.focus();
+									}}
+								>
+									<span className='palette-icon'>
+										<History size={15} />
+									</span>
+									<span className='palette-name'>{term}</span>
+									<button
+										type='button'
+										className='recent-remove'
+										aria-label={`删除搜索 ${term}`}
+										onMouseDown={(e) => e.stopPropagation()}
+										onClick={() => handleRemoveSearch(term)}
+									>
+										<X size={13} />
+									</button>
+								</div>
+							))}
+						</div>
+					)}
+					{visitHits.length > 0 && (
+						<div className='palette-group'>
+							<div className='palette-group-title'>最近访问</div>
+							{visitHits.map((hit) => (
+								<button
+									type='button'
+									key={`${hit.kind}-${hit.item.id}`}
+									className='palette-item'
+									onMouseDown={(e) => {
+										e.preventDefault();
+										openHit(hit);
+									}}
+								>
+									<span className='palette-icon'>{hit.kind === 'image' ? <Images size={15} /> : <FileText size={15} />}</span>
+									<span className='palette-name'>{hit.item.name}</span>
+									<span className='palette-url'>{hit.item.url}</span>
+								</button>
+							))}
+						</div>
+					)}
+				</div>
+			)}
+
+			{showResults && (
 				<div className='palette' role='listbox'>
 					{!result.total ? (
 						<div className='palette-empty'>没有找到匹配「{query}」的内容</div>

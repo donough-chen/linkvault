@@ -65,6 +65,14 @@ export function patchImage(vault: Vault, id: string, patch: Partial<ImageInput>,
 	);
 }
 
+/**
+ * 静默回填图片元信息（尺寸/格式，来自图片实际加载）。
+ * 仅补齐字段，不推进 revision / updatedAt，避免「自动探测」污染条目修改时间与排序。
+ */
+export function fillImageMeta(vault: Vault, id: string, patch: { width?: number; height?: number; format?: string }): Vault {
+	return { ...vault, images: vault.images.map((i) => (i.id === id ? { ...i, ...patch } : i)) };
+}
+
 export function removeImages(vault: Vault, ids: string[], now = new Date().toISOString()): { vault: Vault; removed: ImageItem[] } {
 	const removed = vault.images.filter((i) => ids.includes(i.id));
 	return {

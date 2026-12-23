@@ -5,6 +5,7 @@ import { useSyncStore } from '../../store/syncStore';
 import { getGist } from '../../services/gist';
 import { Modal } from '../common/Modal';
 import { GistHistory } from './GistHistory';
+import { StatsPanel } from './StatsPanel';
 
 export function SettingsDrawer() {
 	const closeSettings = useUiStore((s) => s.closeSettings);
@@ -122,6 +123,8 @@ export function SettingsDrawer() {
 						</div>
 					)}
 				</section>
+
+				<StatsPanel />
 
 				<section className='settings-section'>
 					<h3>关于</h3>

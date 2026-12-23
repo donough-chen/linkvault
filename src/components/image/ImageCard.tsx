@@ -1,6 +1,7 @@
-import { useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useState, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type SyntheticEvent as ReactSyntheticEvent } from 'react';
 import { Check, Copy, ExternalLink, Heart, Link2, Pencil, QrCode, Trash2 } from 'lucide-react';
 import type { ImageCategory, ImageItem } from '../../models/vault';
+import { inferFormat } from '../../services/metadata';
 import { copyText } from '../../utils/clipboard';
 import { imageHtml, imageMarkdown, imageMetaLine } from '../../utils/format';
 import { useToastStore } from '../../store/toastStore';
@@ -50,6 +51,7 @@ export function ImageCard({
 	const show = useToastStore((s) => s.show);
 	const deleteImage = useVaultStore((s) => s.deleteImage);
 	const toggleFavorite = useVaultStore((s) => s.toggleFavorite);
+	const fillImageMeta = useVaultStore((s) => s.fillImageMeta);
 	const meta = imageMetaLine(item);
 
 	async function copy() {
@@ -72,6 +74,20 @@ export function ImageCard({
 		setMenu({ x: e.clientX, y: e.clientY });
 	}
 
+	// 图片加载成功后，若条目缺尺寸/格式则静默回填（自动探测，减少手工）。
+	function handleLoad(e: ReactSyntheticEvent<HTMLImageElement>) {
+		setLoaded(true);
+		const el = e.currentTarget;
+		const patch: { width?: number; height?: number; format?: string } = {};
+		if (item.width == null && el.naturalWidth > 0) patch.width = el.naturalWidth;
+		if (item.height == null && el.naturalHeight > 0) patch.height = el.naturalHeight;
+		if (!item.format) {
+			const fmt = inferFormat(item.url);
+			if (fmt) patch.format = fmt;
+		}
+		if (patch.width != null || patch.height != null || patch.format) fillImageMeta(item.id, patch);
+	}
+
 	const imgEl = (
 		<img
 			src={item.url}
@@ -79,7 +95,7 @@ export function ImageCard({
 			loading='lazy'
 			decoding='async'
 			draggable={false}
-			onLoad={() => setLoaded(true)}
+			onLoad={handleLoad}
 			onError={() => setFailed(true)}
 		/>
 	);

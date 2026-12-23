@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { FileItem } from '../models/vault';
+import { recordVisit } from '../services/recent';
 
 interface UiState {
 	previewFile: FileItem | null;
@@ -19,7 +20,15 @@ interface UiState {
 /** 跨页面的轻量 UI 状态：全局预览弹窗与设置抽屉。 */
 export const useUiStore = create<UiState>((set) => ({
 	previewFile: null,
-	openPreview: (file) => set({ previewFile: file }),
+	openPreview: (file) => {
+		try {
+			const d = typeof localStorage === 'undefined' ? null : localStorage;
+			recordVisit(d, 'file', file.id);
+		} catch {
+			// 忽略写入失败，不影响预览
+		}
+		set({ previewFile: file });
+	},
 	closePreview: () => set({ previewFile: null }),
 	settingsOpen: false,
 	openSettings: () => set({ settingsOpen: true }),

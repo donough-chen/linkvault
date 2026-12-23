@@ -5,6 +5,7 @@ import {
 	addFileCategory,
 	addImage,
 	addImageCategory,
+	fillImageMeta,
 	patchFile,
 	patchImage,
 	patchImageCategory,
@@ -192,5 +193,29 @@ describe('拖拽排序', () => {
 		const next = reorderFiles(vault, second, first);
 		const ordered = [...next.files].sort((x, y) => (x.order ?? 0) - (y.order ?? 0)).map((f) => f.name);
 		expect(ordered).toEqual(['2', '1']);
+	});
+});
+
+describe('图片元信息回填', () => {
+	it('补齐尺寸与格式，且不推进 revision / updatedAt', () => {
+		const { vault } = addImage(emptyVault(), { name: 'A', url: 'https://a.com/a.png', category: 'uncategorized' }, '2026-01-01T00:00:00Z');
+		const id = vault.images[0].id;
+		const next = fillImageMeta(vault, id, { width: 1920, height: 1080, format: 'png' });
+		const i = next.images[0];
+		expect(i.width).toBe(1920);
+		expect(i.height).toBe(1080);
+		expect(i.format).toBe('png');
+		expect(next.meta.revision).toBe(vault.meta.revision);
+		expect(next.meta.updatedAt).toBe(vault.meta.updatedAt);
+		expect(i.updatedAt).toBe(vault.images[0].updatedAt);
+	});
+
+	it('仅回填提供的字段，其余条目不受影响', () => {
+		const { vault: v1 } = addImage(emptyVault(), { name: 'A', url: 'https://a.com/a.png', category: 'uncategorized' }, '2026-01-01T00:00:00Z');
+		const { vault: v2, item: b } = addImage(v1, { name: 'B', url: 'https://a.com/b.webp', category: 'uncategorized' }, '2026-01-01T00:00:00Z');
+		const next = fillImageMeta(v2, b.id, { width: 800 });
+		expect(next.images[0].width).toBe(800);
+		expect(next.images[0].height).toBeNull();
+		expect(next.images[1].width).toBeNull();
 	});
 });

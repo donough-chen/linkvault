@@ -1748,11 +1748,51 @@ kbd {
 	animation: pop-in 0.15s ease;
 }
 .palette-group-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	padding: 8px 10px 4px;
 	font-size: 12px;
 	color: var(--muted-2);
 	font-weight: 600;
 	letter-spacing: 0.3px;
+}
+.recents-clear {
+	margin-left: auto;
+	padding: 1px 6px;
+	border: none;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--muted-2);
+	font-size: 11px;
+	cursor: pointer;
+}
+.recents-clear:hover {
+	color: var(--accent);
+}
+.recent-item {
+	cursor: pointer;
+}
+.recent-item .palette-name {
+	flex: 1;
+	max-width: none;
+}
+.recent-remove {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border: none;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--muted-2);
+	cursor: pointer;
+}
+.recent-remove:hover {
+	background: var(--line);
+	color: var(--danger);
 }
 .palette-item {
 	display: flex;
@@ -1887,6 +1927,70 @@ mark {
 	background: var(--soft);
 	border-radius: 4px;
 	font-size: 12px;
+}
+
+/* ---------- 数据统计 ---------- */
+.stats {
+	display: grid;
+	gap: 16px;
+}
+.stats-grid {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 10px;
+}
+.stat {
+	display: grid;
+	gap: 2px;
+	padding: 12px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--card);
+}
+.stat b {
+	font-size: 20px;
+	font-weight: 600;
+}
+.stat span {
+	font-size: 12px;
+	color: var(--muted);
+}
+.stats-block {
+	display: grid;
+	gap: 6px;
+}
+.stats-block-title {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted-2);
+	letter-spacing: 0.3px;
+}
+.stats-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 7px 10px;
+	border-radius: 8px;
+	background: var(--soft);
+}
+.stats-row-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 13px;
+	color: var(--text);
+}
+.stats-row-count {
+	font-size: 12px;
+	color: var(--muted);
+}
+.stats-row-size {
+	font-size: 12px;
+	color: var(--muted-2);
+	min-width: 48px;
+	text-align: right;
 }
 
 /* ---------- 冲突摘要 ---------- */
