@@ -30,10 +30,11 @@ export function BatchBar({ count, total, allSelected, categories, onToggleAll, o
 	return (
 		<div className='batch-bar' role='toolbar' aria-label={t('batchOps')}>
 			<span className='batch-count'>{t('selectedCount', { n: count })}</span>
-			<button type='button' className='btn' onClick={onToggleAll}>
+			<button type='button' className='btn batch-all' onClick={onToggleAll}>
 				<CheckSquare size={15} /> {allSelected ? t('unselectAll') : t('selectAll')}
 			</button>
 			<select
+				className='batch-move'
 				value=''
 				onChange={(e) => {
 					const v = e.target.value;
@@ -65,13 +66,13 @@ export function BatchBar({ count, total, allSelected, categories, onToggleAll, o
 					<Tag size={14} /> {t('add')}
 				</button>
 			</div>
-			<button type='button' className='btn' onClick={onFavorite}>
+			<button type='button' className='btn batch-fav' onClick={onFavorite}>
 				{t('favorite')}
 			</button>
-			<button type='button' className='btn btn--danger' onClick={onDelete}>
+			<button type='button' className='btn btn--danger batch-del' onClick={onDelete}>
 				<Trash2 size={15} /> {t('del')}
 			</button>
-			<button type='button' className='btn btn--ghost' onClick={onClear}>
+			<button type='button' className='btn btn--ghost batch-clear' onClick={onClear}>
 				<X size={15} /> {t('cancel')}
 			</button>
 		</div>

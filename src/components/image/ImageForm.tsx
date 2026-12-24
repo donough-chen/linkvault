@@ -161,6 +161,7 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 					<input
 						type='number'
 						min='0'
+						step='0.1'
 						value={size == null ? '' : +(size / 1024).toFixed(1)}
 						placeholder={t('autoFetch')}
 						onChange={(e) => setSize(e.target.value === '' ? null : Math.round(Number(e.target.value) * 1024))}
