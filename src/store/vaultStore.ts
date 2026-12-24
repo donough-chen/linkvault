@@ -5,7 +5,9 @@ import { readDraft, saveLocal } from '../services/storage';
 import { DEFAULT_VAULT_ID, draftKey, readVaults } from '../services/vaults';
 import {
 	addFile as opAddFile,
+	addFiles as opAddFiles,
 	addImage as opAddImage,
+	addImages as opAddImages,
 	addImageCategory as opAddCategory,
 	addTagFiles as opAddTagFiles,
 	addTagImages as opAddTagImages,
@@ -74,6 +76,7 @@ interface VaultState {
 	activeVaultId: string;
 
 	addImage(input: ImageInput): void;
+	addImages(inputs: ImageInput[]): void;
 	updateImage(id: string, patch: Partial<ImageInput>): void;
 	fillImageMeta(id: string, patch: { width?: number; height?: number; format?: string }): void;
 	duplicateImage(id: string): void;
@@ -86,6 +89,7 @@ interface VaultState {
 	reorderImages(activeId: string, overId: string): void;
 
 	addFile(input: FileInput): void;
+	addFiles(inputs: FileInput[]): void;
 	updateFile(id: string, patch: Partial<FileInput>): void;
 	duplicateFile(id: string): void;
 	deleteFile(id: string): void;
@@ -130,6 +134,11 @@ export const useVaultStore = create<VaultState>((set, get) => {
 			set(commit(vault));
 		},
 
+		addImages: (inputs) => {
+			const { vault } = opAddImages(get().vault, inputs);
+			set(commit(vault));
+		},
+
 		updateImage: (id, patch) => {
 			set(commit(opPatchImage(get().vault, id, patch)));
 		},
@@ -166,6 +175,11 @@ export const useVaultStore = create<VaultState>((set, get) => {
 
 		addFile: (input) => {
 			const { vault } = opAddFile(get().vault, input);
+			set(commit(vault));
+		},
+
+		addFiles: (inputs) => {
+			const { vault } = opAddFiles(get().vault, inputs);
 			set(commit(vault));
 		},
 

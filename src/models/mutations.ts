@@ -30,8 +30,8 @@ function nextOrder(items: { order?: number }[]): number {
 	return items.reduce((max, i) => Math.max(max, i.order ?? 0), -1) + 1;
 }
 
-export function addImage(vault: Vault, input: ImageInput, now = new Date().toISOString(), id = newImageId()): { vault: Vault; item: ImageItem } {
-	const item: ImageItem = {
+function buildImageItem(input: ImageInput, order: number, now: string, id: string): ImageItem {
+	return {
 		id,
 		name: input.name.trim(),
 		url: input.url.trim(),
@@ -43,11 +43,23 @@ export function addImage(vault: Vault, input: ImageInput, now = new Date().toISO
 		tags: input.tags ?? [],
 		note: input.note ?? '',
 		favorite: input.favorite ?? false,
-		order: nextOrder(vault.images),
+		order,
 		createdAt: now,
 		updatedAt: now,
 	};
+}
+
+export function addImage(vault: Vault, input: ImageInput, now = new Date().toISOString(), id = newImageId()): { vault: Vault; item: ImageItem } {
+	const item = buildImageItem(input, nextOrder(vault.images), now, id);
 	return { vault: touch({ ...vault, images: [item, ...vault.images] }, now), item };
+}
+
+/** 批量添加图片：单次 revision 变更，全部置顶，按输入顺序分配 order。 */
+export function addImages(vault: Vault, inputs: ImageInput[], now = new Date().toISOString()): { vault: Vault; items: ImageItem[] } {
+	if (inputs.length === 0) return { vault, items: [] };
+	const base = nextOrder(vault.images);
+	const items = inputs.map((input, idx) => buildImageItem(input, base + idx, now, newImageId()));
+	return { vault: touch({ ...vault, images: [...items, ...vault.images] }, now), items };
 }
 
 export function patchImage(vault: Vault, id: string, patch: Partial<ImageInput>, now = new Date().toISOString()): Vault {
@@ -148,8 +160,8 @@ export interface FileInput {
 	favorite?: boolean;
 }
 
-export function addFile(vault: Vault, input: FileInput, now = new Date().toISOString(), id = newFileId()): { vault: Vault; item: FileItem } {
-	const item: FileItem = {
+function buildFileItem(input: FileInput, order: number, now: string, id: string): FileItem {
+	return {
 		id,
 		name: input.name.trim(),
 		url: input.url.trim(),
@@ -160,11 +172,23 @@ export function addFile(vault: Vault, input: FileInput, now = new Date().toISOSt
 		tags: input.tags ?? [],
 		note: input.note ?? '',
 		favorite: input.favorite ?? false,
-		order: nextOrder(vault.files),
+		order,
 		createdAt: now,
 		updatedAt: now,
 	};
+}
+
+export function addFile(vault: Vault, input: FileInput, now = new Date().toISOString(), id = newFileId()): { vault: Vault; item: FileItem } {
+	const item = buildFileItem(input, nextOrder(vault.files), now, id);
 	return { vault: touch({ ...vault, files: [item, ...vault.files] }, now), item };
+}
+
+/** 批量添加文件：单次 revision 变更，全部置顶，按输入顺序分配 order。 */
+export function addFiles(vault: Vault, inputs: FileInput[], now = new Date().toISOString()): { vault: Vault; items: FileItem[] } {
+	if (inputs.length === 0) return { vault, items: [] };
+	const base = nextOrder(vault.files);
+	const items = inputs.map((input, idx) => buildFileItem(input, base + idx, now, newFileId()));
+	return { vault: touch({ ...vault, files: [...items, ...vault.files] }, now), items };
 }
 
 export function patchFile(vault: Vault, id: string, patch: Partial<FileInput>, now = new Date().toISOString()): Vault {

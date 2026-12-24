@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, List, ListChecks, Plus } from 'lucide-react';
+import { ClipboardPaste, LayoutGrid, List, ListChecks, ListPlus, Plus } from 'lucide-react';
 import type { ImageItem } from '../models/vault';
 import { groupByTime } from '../utils/timeline';
 import { useInfiniteList } from '../hooks/useInfiniteList';
@@ -12,6 +12,7 @@ import { useT } from '../i18n';
 import { CategoryChips } from '../components/layout/CategoryChips';
 import { ImageCard } from '../components/image/ImageCard';
 import { ImageForm } from '../components/image/ImageForm';
+import { ImageBatchForm } from '../components/image/ImageBatchForm';
 import { CategoryManager } from '../components/image/CategoryManager';
 import { Lightbox } from '../components/image/Lightbox';
 import { EmptyState } from '../components/common/EmptyState';
@@ -40,6 +41,9 @@ export function ImagesPage() {
 	const [view, setView] = useState<'grid' | 'timeline'>('grid');
 	const [form, setForm] = useState<null | { mode: 'add' } | { mode: 'edit'; id: string }>(null);
 	const [initialUrl, setInitialUrl] = useState<string | undefined>();
+	const [batchForm, setBatchForm] = useState(false);
+	const [batchUrls, setBatchUrls] = useState<string[] | undefined>();
+	const [clipboardSupported, setClipboardSupported] = useState(false);
 	const [managing, setManaging] = useState(false);
 	const [lightbox, setLightbox] = useState<number | null>(null);
 	const [selecting, setSelecting] = useState(false);
@@ -140,6 +144,38 @@ export function ImagesPage() {
 		setForm({ mode: 'add' });
 	}
 
+	function openBatch(urls?: string[]) {
+		setBatchUrls(urls);
+		setBatchForm(true);
+	}
+
+	// 检测剪贴板读取能力（移动端「读取剪贴板」按钮是否展示）
+	useEffect(() => {
+		setClipboardSupported(typeof navigator !== 'undefined' && !!navigator.clipboard?.readText);
+	}, []);
+
+	async function readClipboard() {
+		try {
+			const text = (await navigator.clipboard.readText())?.trim();
+			if (!text) {
+				show(t('clipboardEmpty'));
+				return;
+			}
+			const urls = text
+				.split(/\r?\n/)
+				.map((s) => s.trim())
+				.filter((s) => /^https?:\/\//i.test(s) || /^data:image\//i.test(s));
+			if (!urls.length) {
+				show(t('clipboardNoLink'));
+				return;
+			}
+			if (urls.length > 1) openBatch(urls);
+			else openAdd(urls[0]);
+		} catch {
+			show(t('clipboardReadFailed'));
+		}
+	}
+
 	// 命令面板/全局触发的「新建图片」请求
 	useEffect(() => {
 		if (addRequest === 'image') {
@@ -204,13 +240,20 @@ export function ImagesPage() {
 		return () => window.removeEventListener('keydown', onKey);
 	}, []);
 
-	// 剪贴板粘贴快速添加：非输入状态下粘贴 URL 直接打开表单
+	// 剪贴板粘贴快速添加：非输入状态下粘贴 URL 直接打开表单；多条 URL 则打开批量表单
 	useEffect(() => {
 		const onPaste = (e: ClipboardEvent) => {
 			const el = e.target as HTMLElement | null;
 			if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
 			const text = e.clipboardData?.getData('text')?.trim();
-			if (text && /^https?:\/\//i.test(text)) openAdd(text);
+			if (!text) return;
+			const urls = text
+				.split(/\r?\n/)
+				.map((s) => s.trim())
+				.filter((s) => /^https?:\/\//i.test(s) || /^data:image\//i.test(s));
+			if (!urls.length) return;
+			if (urls.length > 1) openBatch(urls);
+			else openAdd(urls[0]);
 		};
 		window.addEventListener('paste', onPaste);
 		return () => window.removeEventListener('paste', onPaste);
@@ -256,6 +299,9 @@ export function ImagesPage() {
 					</select>
 					<button type='button' className={`btn${selecting ? ' btn--primary' : ''}`} onClick={() => (selecting ? clearSelection() : setSelecting(true))}>
 						<ListChecks size={16} /> {selecting ? t('cancelMultiSelect') : t('multiSelect')}
+					</button>
+					<button type='button' className='btn btn--batch' title={t('batchAddImage')} aria-label={t('batchAddImage')} onClick={() => openBatch()}>
+						<ListPlus size={16} /> <span className='btn-label'>{t('batchAddImage')}</span>
 					</button>
 					<button type='button' className='btn btn--primary btn--add' onClick={() => openAdd()}>
 						<Plus size={16} /> {t('addImage')}
@@ -309,6 +355,16 @@ export function ImagesPage() {
 					}}
 				/>
 			)}
+			{batchForm && (
+				<ImageBatchForm
+					defaultCategory={category && category !== 'favorites' ? category : undefined}
+					initialUrls={batchUrls}
+					onClose={() => {
+						setBatchForm(false);
+						setBatchUrls(undefined);
+					}}
+				/>
+			)}
 			{managing && <CategoryManager onClose={() => setManaging(false)} />}
 			{lightbox !== null && !selecting && (
 				<Lightbox
@@ -336,6 +392,11 @@ export function ImagesPage() {
 					onFavorite={batchFavorite}
 					onDelete={() => setConfirmDelete(true)}
 				/>
+			)}
+			{clipboardSupported && !selecting && (
+				<button type='button' className='fab fab--paste' aria-label={t('readClipboard')} title={t('readClipboard')} onClick={readClipboard}>
+					<ClipboardPaste size={22} />
+				</button>
 			)}
 			{vault.images.length > 0 && !selecting && (
 				<button type='button' className='fab' aria-label={t('addImage')} onClick={() => openAdd()}>

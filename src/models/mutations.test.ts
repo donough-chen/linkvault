@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { emptyVault } from './vault';
 import {
 	addFile,
+	addFiles,
 	addFileCategory,
 	addImage,
+	addImages,
 	addImageCategory,
 	duplicateFile,
 	duplicateImage,
@@ -32,6 +34,33 @@ describe('图片条目变更', () => {
 		expect(vault.images[0].id).toBe(item.id);
 		expect(vault.meta.revision).toBe(base.meta.revision + 1);
 		expect(vault.meta.updatedAt).toBe('2026-01-01T00:00:00Z');
+	});
+
+	it('批量添加：全部置顶、order 唯一且按输入顺序、revision 只自增一次', () => {
+		const base = emptyVault();
+		const { vault, items } = addImages(
+			base,
+			[
+				{ name: 'A', url: 'https://a.com/a.png', category: 'uncategorized' },
+				{ name: 'B', url: 'https://a.com/b.png', category: 'uncategorized' },
+			],
+			'2026-01-01T00:00:00Z',
+		);
+		expect(items).toHaveLength(2);
+		expect(vault.images).toHaveLength(2);
+		// 输入顺序保留（全部置顶，第二条在前）
+		expect(vault.images[0].id).toBe(items[0].id);
+		expect(vault.images[1].id).toBe(items[1].id);
+		expect(new Set(vault.images.map((i) => i.order)).size).toBe(2);
+		expect(vault.meta.revision).toBe(base.meta.revision + 1);
+		expect(vault.meta.updatedAt).toBe('2026-01-01T00:00:00Z');
+	});
+
+	it('批量添加空数组不改动 vault', () => {
+		const base = emptyVault();
+		const { vault, items } = addImages(base, []);
+		expect(items).toEqual([]);
+		expect(vault).toBe(base);
 	});
 
 	it('编辑保留 createdAt，刷新 updatedAt；显式 null 可清空字段', () => {
@@ -139,6 +168,33 @@ describe('文件条目变更', () => {
 	it('收藏切换', () => {
 		const { vault } = addFile(emptyVault(), { name: 'a', url: 'https://a.com/a.js', category: 'js', openMode: 'preview' });
 		expect(toggleFileFavorite(vault, vault.files[0].id).files[0].favorite).toBe(true);
+	});
+
+	it('批量添加文件：全部置顶、order 唯一、revision 只自增一次、openMode 保留', () => {
+		const base = emptyVault();
+		const { vault, items } = addFiles(
+			base,
+			[
+				{ name: 'A', url: 'https://a.com/a.pdf', category: 'pdf', openMode: 'external' },
+				{ name: 'B', url: 'https://a.com/b.mp4', category: 'video', openMode: 'preview' },
+			],
+			'2026-01-01T00:00:00Z',
+		);
+		expect(items).toHaveLength(2);
+		expect(vault.files).toHaveLength(2);
+		expect(vault.files[0].id).toBe(items[0].id);
+		expect(vault.files[1].id).toBe(items[1].id);
+		expect(items[0].openMode).toBe('external');
+		expect(items[1].openMode).toBe('preview');
+		expect(new Set(vault.files.map((f) => f.order)).size).toBe(2);
+		expect(vault.meta.revision).toBe(base.meta.revision + 1);
+	});
+
+	it('批量添加文件空数组不改动 vault', () => {
+		const base = emptyVault();
+		const { vault, items } = addFiles(base, []);
+		expect(items).toEqual([]);
+		expect(vault).toBe(base);
 	});
 });
 
