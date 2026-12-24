@@ -758,6 +758,69 @@ select {
 .form .req {
 	color: var(--danger);
 }
+.field-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+.input-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+.input-wrap > input {
+	flex: 1;
+	min-width: 0;
+}
+.form .input-wrap--thumb > input {
+	padding-left: 56px;
+}
+.form .input-wrap--clear > input {
+	padding-right: 40px;
+}
+.input-thumb {
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 44px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--soft);
+	border-right: 1px solid var(--line);
+	border-radius: 8px 0 0 8px;
+	color: var(--muted);
+	overflow: hidden;
+	pointer-events: none;
+}
+.input-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.input-clear {
+	position: absolute;
+	right: 8px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 22px;
+	height: 22px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	border-radius: 50%;
+	background: var(--soft);
+	color: var(--muted);
+	cursor: pointer;
+	padding: 0;
+}
+.input-clear:hover {
+	background: var(--line);
+	color: var(--text);
+}
 .form input,
 .form select,
 .form textarea {
@@ -794,6 +857,7 @@ select {
 /* ---------- 分类管理 ---------- */
 .cat-manager {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 16px;
 	padding: 20px;
 }
@@ -802,6 +866,7 @@ select {
 	gap: 10px;
 	align-items: center;
 	flex-wrap: wrap;
+	min-width: 0;
 }
 .cat-add input {
 	flex: 1;
@@ -814,6 +879,11 @@ select {
 .swatches {
 	display: flex;
 	gap: 6px;
+	max-width: 100%;
+	min-width: 0;
+	overflow-x: auto;
+	padding: 3px;
+	scrollbar-width: thin;
 }
 .swatch {
 	width: 22px;

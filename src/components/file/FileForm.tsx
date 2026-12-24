@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
 import type { FileItem } from '../../models/vault';
 import { defaultOpenMode, extractFileName, inferFileCategory, inferFormat } from '../../services/metadata';
 import { toRawGithubUrl } from '../../utils/github';
@@ -104,8 +105,17 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 		<Modal title={mode === 'add' ? t('addFileTitle') : t('editFileTitle')} onClose={onClose}>
 			<form className='form' onSubmit={onSubmit}>
 				<label>
-					{t('fileUrl')} <span className='req'>*</span>
-					<input type='url' value={url} placeholder='https://…' autoFocus onChange={(e) => setUrl(e.target.value)} />
+					<span className='field-label'>
+						{t('fileUrl')} <span className='req'>*</span>
+					</span>
+					<div className={`input-wrap${url ? ' input-wrap--clear' : ''}`}>
+						<input type='url' value={url} placeholder='https://…' autoFocus onChange={(e) => setUrl(e.target.value)} />
+						{url && (
+							<button type='button' className='input-clear' aria-label={t('clear')} onClick={() => setUrl('')}>
+								<X size={14} />
+							</button>
+						)}
+					</div>
 				</label>
 
 				{toRawGithubUrl(url.trim()) && (
@@ -118,16 +128,25 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 				)}
 
 				<label>
-					{t('nameLabel')} <span className='req'>*</span>
-					<input
-						type='text'
-						value={name}
-						placeholder={t('fileNamePlaceholder')}
-						onChange={(e) => {
-							nameTouched.current = true;
-							setName(e.target.value);
-						}}
-					/>
+					<span className='field-label'>
+						{t('nameLabel')} <span className='req'>*</span>
+					</span>
+					<div className={`input-wrap${name ? ' input-wrap--clear' : ''}`}>
+						<input
+							type='text'
+							value={name}
+							placeholder={t('fileNamePlaceholder')}
+							onChange={(e) => {
+								nameTouched.current = true;
+								setName(e.target.value);
+							}}
+						/>
+						{name && (
+							<button type='button' className='input-clear' aria-label={t('clear')} onClick={() => setName('')}>
+								<X size={14} />
+							</button>
+						)}
+					</div>
 				</label>
 
 				<label>

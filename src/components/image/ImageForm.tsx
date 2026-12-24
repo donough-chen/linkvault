@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Image as ImageIcon, X } from 'lucide-react';
 import type { ImageItem } from '../../models/vault';
 import { extractFileName, inferFormat, probeContentLength, probeImageSize } from '../../services/metadata';
 import { selectDuplicateUrl, useVaultStore } from '../../store/vaultStore';
@@ -36,10 +37,12 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 	const [note, setNote] = useState(item?.note ?? '');
 	const [error, setError] = useState('');
 	const [duplicate, setDuplicate] = useState<string | null>(null);
+	const [thumbFailed, setThumbFailed] = useState(false);
 	const nameTouched = useRef(mode === 'edit');
 
 	useEffect(() => {
 		setDuplicate(null);
+		setThumbFailed(false);
 		const trimmed = url.trim();
 		if (!/^https?:\/\//i.test(trimmed)) return;
 		setFormat(inferFormat(trimmed) ?? '');
@@ -105,21 +108,46 @@ export function ImageForm({ mode, item, defaultCategory, initialUrl, onClose }: 
 		<Modal title={mode === 'add' ? t('addImageTitle') : t('editImageTitle')} onClose={onClose}>
 			<form className='form' onSubmit={onSubmit}>
 				<label>
-					{t('imageUrl')} <span className='req'>*</span>
-					<input type='url' value={url} placeholder='https://…' autoFocus onChange={(e) => setUrl(e.target.value)} />
+					<span className='field-label'>
+						{t('imageUrl')} <span className='req'>*</span>
+					</span>
+					<div className={`input-wrap input-wrap--thumb${url ? ' input-wrap--clear' : ''}`}>
+						<span className='input-thumb'>
+							{isImageUrl(url.trim()) && !thumbFailed ? (
+								<img src={url.trim()} alt='' onError={() => setThumbFailed(true)} />
+							) : (
+								<ImageIcon size={16} />
+							)}
+						</span>
+						<input type='url' value={url} placeholder='https://…' autoFocus onChange={(e) => setUrl(e.target.value)} />
+						{url && (
+							<button type='button' className='input-clear' aria-label={t('clear')} onClick={() => setUrl('')}>
+								<X size={14} />
+							</button>
+						)}
+					</div>
 				</label>
 
 				<label>
-					{t('nameLabel')} <span className='req'>*</span>
-					<input
-						type='text'
-						value={name}
-						placeholder={t('imageNamePlaceholder')}
-						onChange={(e) => {
-							nameTouched.current = true;
-							setName(e.target.value);
-						}}
-					/>
+					<span className='field-label'>
+						{t('nameLabel')} <span className='req'>*</span>
+					</span>
+					<div className={`input-wrap${name ? ' input-wrap--clear' : ''}`}>
+						<input
+							type='text'
+							value={name}
+							placeholder={t('imageNamePlaceholder')}
+							onChange={(e) => {
+								nameTouched.current = true;
+								setName(e.target.value);
+							}}
+						/>
+						{name && (
+							<button type='button' className='input-clear' aria-label={t('clear')} onClick={() => setName('')}>
+								<X size={14} />
+							</button>
+						)}
+					</div>
 				</label>
 
 				<label>
