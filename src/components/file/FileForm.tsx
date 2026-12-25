@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import type { FileItem } from '../../models/vault';
-import { defaultOpenMode, extractFileName, inferFileCategory, inferFormat } from '../../services/metadata';
+import { defaultOpenMode, extractFileName, formatForCategory, inferFileCategory, inferFormat } from '../../services/metadata';
 import { toRawGithubUrl } from '../../utils/github';
 import { selectDuplicateFileUrl, useVaultStore } from '../../store/vaultStore';
 import { useToastStore } from '../../store/toastStore';
@@ -39,7 +39,7 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 	const [duplicate, setDuplicate] = useState<string | null>(null);
 
 	const nameTouched = useRef(mode === 'edit');
-	const categoryTouched = useRef(mode === 'edit');
+	const categoryTouched = useRef(mode === 'edit' || !!defaultCategory);
 	const openModeTouched = useRef(false);
 
 	useEffect(() => {
@@ -83,7 +83,7 @@ export function FileForm({ mode, item, defaultCategory, initialUrl, onClose }: F
 			name: name.trim(),
 			url: trimmed,
 			category,
-			format: format || inferFormat(trimmed),
+			format: formatForCategory(category, format || inferFormat(trimmed)),
 			size,
 			openMode,
 			tags: tags.split(/[\s,，]+/).filter(Boolean),

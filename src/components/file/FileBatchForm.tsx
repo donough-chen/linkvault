@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Check, Link2, TriangleAlert } from 'lucide-react';
-import { defaultOpenMode, extractFileName, inferFileCategory, inferFormat } from '../../services/metadata';
+import { defaultOpenMode, extractFileName, formatForCategory, inferFileCategory, inferFormat } from '../../services/metadata';
 import { useVaultStore } from '../../store/vaultStore';
 import { useToastStore } from '../../store/toastStore';
 import { useT } from '../../i18n';
@@ -35,7 +35,7 @@ export function FileBatchForm({ defaultCategory, initialUrls, onClose }: FileBat
 	const { t } = useT();
 
 	const [text, setText] = useState((initialUrls ?? []).join('\n'));
-	const [category, setCategory] = useState(''); // 空串 = 按扩展名自动分类
+	const [category, setCategory] = useState(defaultCategory ?? ''); // 空串 = 按扩展名自动分类
 	const [tags, setTags] = useState('');
 	const [includeDuplicates, setIncludeDuplicates] = useState(false);
 
@@ -66,7 +66,7 @@ export function FileBatchForm({ defaultCategory, initialUrls, onClose }: FileBat
 				result.push({ url, name: extractFileName(url), format: inferFormat(url), category: '', openMode: 'preview', kind: 'invalid', reason: t('batchNoCategory') });
 				continue;
 			}
-			result.push({ url, name: extractFileName(url), format: inferFormat(url), category: cat, openMode: defaultOpenMode(cat), kind: 'add' });
+			result.push({ url, name: extractFileName(url), format: formatForCategory(cat, inferFormat(url)), category: cat, openMode: defaultOpenMode(cat), kind: 'add' });
 		}
 		return result;
 	}, [text, existingUrls, category, t]);

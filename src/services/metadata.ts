@@ -111,6 +111,29 @@ export function inferFileCategory(url: string): string | undefined {
 	return ext ? EXT_TO_FILE_CATEGORY[ext] : undefined;
 }
 
+/** 分类 id → 该分类的规范展示格式（扩展名）。媒体类（video/audio）无唯一扩展名，不在此表。 */
+const CATEGORY_TO_CANONICAL_FORMAT: Record<string, string> = {
+	html: 'html',
+	js: 'js',
+	css: 'css',
+	json: 'json',
+	txt: 'txt',
+	md: 'md',
+	pdf: 'pdf',
+	csv: 'csv',
+};
+
+/**
+ * 按已确定的分类修正 format：
+ * - URL 扩展名能映射回该分类时保留原扩展名（如 .ts 归入 js 时仍显示 ts）；
+ * - 否则回退到该分类的规范扩展名（如 .php 被归入 html 时显示 html）；
+ * - 媒体类无规范扩展名时保留 URL 扩展名（如 mp4/mp3）。
+ */
+export function formatForCategory(category: string, urlFormat: string | undefined): string | undefined {
+	if (urlFormat && EXT_TO_FILE_CATEGORY[urlFormat] === category) return urlFormat;
+	return CATEGORY_TO_CANONICAL_FORMAT[category] ?? urlFormat;
+}
+
 /** 分类默认打开方式。 */
 export function defaultOpenMode(category: string): 'external' | 'preview' {
 	return EXTERNAL_FILE_CATEGORIES.has(category) ? 'external' : 'preview';
