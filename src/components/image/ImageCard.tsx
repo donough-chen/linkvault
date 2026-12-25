@@ -12,6 +12,7 @@ import { useT } from '../../i18n';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ContextMenu } from '../common/ContextMenu';
 import { QrCodeModal } from '../common/QrCodeModal';
+import { LazyImage } from './LazyImage';
 
 interface ImageCardProps {
 	item: ImageItem;
@@ -101,13 +102,11 @@ export function ImageCard({
 		}
 	}
 
+	// 手动懒加载：进入视口附近才加载，加载完成后保留在 DOM，避免滚回时重新解码。
 	const imgEl = (
-		<img
+		<LazyImage
 			src={item.url}
 			alt={item.name}
-			loading='lazy'
-			decoding='async'
-			draggable={false}
 			onLoad={handleLoad}
 			onError={() => setFailed(true)}
 		/>
