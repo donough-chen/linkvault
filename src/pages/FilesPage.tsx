@@ -239,6 +239,7 @@ export function FilesPage() {
 				.map((s) => s.trim())
 				.filter((s) => /^https?:\/\//i.test(s));
 			if (!urls.length) return;
+			e.preventDefault();
 			if (urls.length > 1) openBatch(urls);
 			else openAdd(urls[0]);
 		};
